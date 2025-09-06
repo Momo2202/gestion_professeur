@@ -1,0 +1,625 @@
+{% extends "base.html" %}
+{% load static %}
+{% load custom_filters %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1 class="mb-4">📊 Tableau de bord - {{ universite.nom }}</h1>
+
+    <style>
+        /* Styles améliorés pour les cartes et graphiques */
+        .dashboard-card {
+            min-height: 320px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+        
+        .dashboard-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .dashboard-card canvas {
+            height: 250px !important;
+            max-height: 250px;
+            width: 100% !important;
+        }
+        
+        .stat-card {
+            border-left: 4px solid #4e73df;
+            border-radius: 8px;
+        }
+        
+        .stat-card h2 {
+            color: #4e73df;
+            font-weight: bold;
+        }
+        
+        .progress {
+            height: 20px;
+            border-radius: 10px;
+        }
+        
+        .progress-bar-success {
+            background-color: #1cc88a;
+        }
+        
+        .section-title {
+            border-bottom: 2px solid #4e73df;
+            padding-bottom: 10px;
+            margin: 30px 0 20px 0;
+            color: #2e59d9;
+        }
+        
+        .cours-item {
+            transition: all 0.2s ease;
+            border-left: 4px solid rgba(0,0,0,0.2);
+            cursor: pointer;
+            padding: 0.5rem 1rem;
+            margin-bottom: 0.5rem;
+            border-radius: 0.375rem;
+            color: white;
+        }
+        .cours-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        
+        .cours-color-1 { background-color: #4e73df; }
+        .cours-color-2 { background-color: #1cc88a; }
+        .cours-color-3 { background-color: #36b9cc; }
+        .cours-color-4 { background-color: #f6c23e; }
+        .cours-color-5 { background-color: #e74a3b; }
+        .cours-color-6 { background-color: #858796; }
+        
+        .badge-color-1 { background-color: #4e73df; color: white; }
+        .badge-color-2 { background-color: #1cc88a; color: white; }
+        .badge-color-3 { background-color: #36b9cc; color: white; }
+        .badge-color-4 { background-color: #f6c23e; color: white; }
+        .badge-color-5 { background-color: #e74a3b; color: white; }
+        .badge-color-6 { background-color: #858796; color: white; }
+        
+        .emploi-card {
+            border-radius: 10px;
+            margin-bottom: 15px;
+            transition: transform 0.2s ease;
+        }
+        .emploi-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .nav-tabs .nav-link {
+            font-weight: 500;
+            color: #495057;
+        }
+        .nav-tabs .nav-link.active {
+            font-weight: 600;
+            color: #4e73df;
+            border-bottom: 3px solid #4e73df;
+        }
+        
+        .university-header {
+            background: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+    </style>
+
+    <!-- En-tête de l'université -->
+    <div class="university-header">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h2><i class="fas fa-university me-2"></i>{{ universite.nom }}</h2>
+                <p class="mb-0">{{ universite.adresse }}</p>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <div class="btn-group">
+                    <a href="{% url 'dashboard' %}" class="btn btn-light">
+                        <i class="fas fa-globe me-1"></i> Vue Globale
+                    </a>
+                    <button class="btn btn-outline-light" onclick="window.print()">
+                        <i class="fas fa-print me-1"></i> Imprimer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistiques de l'université -->
+    <div class="row">
+        {% for key, value in stats.items %}
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stat-card shadow-sm h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                {{ key|capfirst }}
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ value }}</div>
+                        </div>
+                        <div class="col-auto">
+                            {% if key == "annexes" %}
+                                <i class="fas fa-building fa-2x text-gray-300"></i>
+                            {% elif key == "filieres" %}
+                                <i class="fas fa-graduation-cap fa-2x text-gray-300"></i>
+                            {% elif key == "classes" %}
+                                <i class="fas fa-users fa-2x text-gray-300"></i>
+                            {% elif key == "etudiants" %}
+                                <i class="fas fa-user-graduate fa-2x text-gray-300"></i>
+                            {% elif key == "evaluations" %}
+                                <i class="fas fa-tasks fa-2x text-gray-300"></i>
+                            {% elif key == "projets" %}
+                                <i class="fas fa-project-diagram fa-2x text-gray-300"></i>
+                            {% elif key == "reclamations_en_attente" %}
+                                <i class="fas fa-comments fa-2x text-gray-300"></i>
+                            {% else %}
+                                <i class="fas fa-chart-bar fa-2x text-gray-300"></i>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Taux de présence -->
+    <div class="card dashboard-card mb-4">
+        <div class="card-body">
+            <h5>Taux de présence global</h5>
+            <p class="h3">{{ taux_presence|default:0 }} %</p>
+            <div class="progress">
+                <div class="progress-bar progress-bar-success"
+                     role="progressbar"
+                     aria-valuenow="{{ taux_presence|default:0|floatformat:0 }}"
+                     aria-valuemin="0" aria-valuemax="100">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Emploi du temps (identique à dashboard.html) -->
+    <div class="card shadow mb-4" id="emploi-du-temps-container">
+        <div class="card-header bg-primary text-white py-3 d-flex justify-content-between align-items-center">
+            <h6 class="m-0 font-weight-bold">
+                <i class="fas fa-calendar-alt me-2"></i>
+                Semaine du {{ semaine_courante|date:'d/m/Y' }}
+            </h6>
+            <div>
+                <a href="#emploi-du-temps-container" 
+                   class="btn btn-sm btn-light me-2"
+                   onclick="changeSemaine('{{ semaine_precedente|date:'Y-m-d' }}', event)">
+                    <i class="fas fa-chevron-left"></i> Précédente
+                </a>
+                <a href="#emploi-du-temps-container"
+                   class="btn btn-sm btn-light"
+                   onclick="changeSemaine('{{ semaine_suivante|date:'Y-m-d' }}', event)">
+                    Suivante <i class="fas fa-chevron-right"></i>
+                </a>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-bordered mb-0">
+                    <thead>
+                        <tr>
+                            <th class="heure-col">Heure</th>
+                            {% for jour in jours_semaine %}
+                            <th class="jour-col">
+                                {{ jour|date:'l'|capfirst }}<br>
+                                <small>{{ jour|date:'d/m' }}</small>
+                            </th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for creneau in creneaux_horaires %}
+                        <tr>
+                            <td class="heure-col">
+                                {{ creneau.0 }}<br>à<br>{{ creneau.1 }}
+                            </td>
+                            {% for jour_index in jours_semaine %}
+                            {% with jour_index=forloop.counter0 %}
+                            <td class="cours-cell">
+                                {% for item in emploi_par_jour_index|get_item:jour_index %}
+                                {% if item.heure_debut|time:'H:i' <= creneau.1 and item.heure_fin|time:'H:i' >= creneau.0 %}
+                                <div class="cours-item cours-color-{% cycle '1' '2' '3' '4' '5' '6' %}"
+                                     data-bs-toggle="tooltip" 
+                                     title="{{ item.cours.titre }} - {{ item.classe.nom }}">
+                                    <strong>{{ item.cours.titre|truncatewords:3 }}</strong><br>
+                                    <small>{{ item.heure_debut|time:'H:i' }}-{{ item.heure_fin|time:'H:i' }}</small><br>
+                                    <small>{{ item.classe.nom }}</small>
+                                </div>
+                                {% endif %}
+                                {% endfor %}
+                            </td>
+                            {% endwith %}
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Légende -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="fas fa-info-circle me-2"></i>Légende - Cours programmés</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for programmation in programmations_edt|slice:":6" %}
+                        <span class="badge p-2 badge-color-{% cycle '1' '2' '3' '4' '5' '6' %}">
+                            {{ programmation.cours.titre }} ({{ programmation.classe.nom }})
+                        </span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- HIÉRARCHIE UNIVERSITAIRE -->
+    <h3 class="section-title">📋 Hiérarchie académique - {{ universite.nom }}</h3>
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card dashboard-card p-3">
+                <h6 class="text-center">Filieres par annexe</h6>
+                <canvas id="chartFilieresAnnexe"></canvas>
+            </div>
+        </div>
+        <div class="col-md-6 mb-4">
+            <div class="card dashboard-card p-3">
+                <h6 class="text-center">Classes par filière</h6>
+                <canvas id="chartClassesFiliere"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- RÉPARTITION DES ÉTUDIANTS -->
+    <h3 class="section-title">👥 Répartition des étudiants</h3>
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card dashboard-card p-3">
+                <h6 class="text-center">Étudiants par annexe</h6>
+                <canvas id="chartEtudiantsAnnexe"></canvas>
+            </div>
+        </div>
+        <div class="col-md-6 mb-4">
+            <div class="card dashboard-card p-3">
+                <h6 class="text-center">Étudiants par filière</h6>
+                <canvas id="chartEtudiantsFiliere"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card dashboard-card p-3">
+                <h6 class="text-center">Étudiants par classe</h6>
+                <canvas id="chartEtudiantsClasse"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- PERFORMANCES ACADÉMIQUES -->
+    <h3 class="section-title">📈 Performances académiques</h3>
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card dashboard-card p-3">
+                <h6 class="text-center">Moyennes par filière</h6>
+                <canvas id="chartMoyennesFilieres"></canvas>
+            </div>
+        </div>
+        <div class="col-md-6 mb-4">
+            <div class="card dashboard-card p-3">
+                <h6 class="text-center">Top étudiants par moyenne</h6>
+                <canvas id="chartTopEtudiantsMoyenne"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-12 mb-4">
+            <div class="card dashboard-card p-3">
+                <h6 class="text-center">Top 3 étudiants par filière</h6>
+                <canvas id="chartTopEtudiantsFiliere"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- PRÉSENCES -->
+    <h3 class="section-title">✅ Taux de présence</h3>
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card dashboard-card p-3">
+                <h6 class="text-center">Taux de présence par filière (%)</h6>
+                <canvas id="chartPresenceFiliere"></canvas>
+            </div>
+        </div>
+        <div class="col-md-6 mb-4">
+            <div class="card dashboard-card p-3">
+                <h6 class="text-center">Présences par classe</h6>
+                <canvas id="chartPresencesClasse"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-12 mb-4">
+            <div class="card dashboard-card p-3">
+                <h6 class="text-center">Évolution des présences par mois</h6>
+                <canvas id="chartEvolutionPresences"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- PROJETS ET RÉCLAMATIONS -->
+    <h3 class="section-title">📋 Projets et réclamations</h3>
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card dashboard-card p-3">
+                <h6 class="text-center">Projets par annexe</h6>
+                <canvas id="chartProjetsAnnexe"></canvas>
+            </div>
+        </div>
+        <div class="col-md-6 mb-4">
+            <div class="card dashboard-card p-3">
+                <h6 class="text-center">Réclamations par statut</h6>
+                <canvas id="chartReclamations"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-12 mb-4">
+            <div class="card dashboard-card p-3">
+                <h6 class="text-center">Top étudiants par réclamations</h6>
+                <canvas id="chartTopEtudiantsReclamations"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charger Chart.js AVANT notre script -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+
+    <!-- JSON Data -->
+    {{ labels2|json_script:"labels2" }} {{ data2|json_script:"data2" }}
+    {{ labels3|json_script:"labels3" }} {{ data3|json_script:"data3" }}
+    {{ labels5|json_script:"labels5" }} {{ data5|json_script:"data5" }}
+    {{ labels6|json_script:"labels6" }} {{ data6|json_script:"data6" }}
+    {{ labels7|json_script:"labels7" }} {{ data7|json_script:"data7" }}
+    {{ labels8|json_script:"labels8" }} {{ data8|json_script:"data8" }}
+    {{ labels14|json_script:"labels14" }} {{ data14|json_script:"data14" }}
+    {{ labels18|json_script:"labels18" }} {{ data18_en_cours|json_script:"data18_en_cours" }} {{ data18_termines|json_script:"data18_termines" }}
+    {{ labels19|json_script:"labels19" }} {{ data19|json_script:"data19" }}
+    {{ labels22|json_script:"labels22" }} {{ data22|json_script:"data22" }}
+    {{ labels23|json_script:"labels23" }} {{ data23|json_script:"data23" }}
+    {{ labels24|json_script:"labels24" }} {{ data24|json_script:"data24" }}
+    {{ labels25|json_script:"labels25" }} {{ data25|json_script:"data25" }}
+    {{ labels26|json_script:"labels26" }} {{ data26|json_script:"data26" }}
+    {{ labels28|json_script:"labels28" }} {{ data28|json_script:"data28" }}
+
+    <!-- Script pour initialiser les graphiques -->
+    <script>
+        // Fonction pour créer un graphique
+        function createChart(ctx, type, labels, data, label, colors, options = {}) {
+            return new Chart(ctx, {
+                type: type,
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: label,
+                        data: data,
+                        backgroundColor: colors,
+                        borderColor: colors.map(color => color.replace('0.8', '1')),
+                        borderWidth: 1
+                    }]
+                },
+                options: options
+            });
+        }
+
+        // Fonction pour générer des couleurs aléatoires
+        function generateColors(count, opacity = '0.8') {
+            const colors = [];
+            for (let i = 0; i < count; i++) {
+                colors.push(`rgba(${Math.floor(Math.random() * 255)}, ${Math.floor(Math.random() * 255)}, ${Math.floor(Math.random() * 255)}, ${opacity})`);
+            }
+            return colors;
+        }
+
+        // Initialiser tous les graphiques
+        document.addEventListener('DOMContentLoaded', function() {
+            // Récupérer les données JSON
+            const labels2 = JSON.parse(document.getElementById('labels2').textContent);
+            const data2 = JSON.parse(document.getElementById('data2').textContent);
+            const labels3 = JSON.parse(document.getElementById('labels3').textContent);
+            const data3 = JSON.parse(document.getElementById('data3').textContent);
+            const labels5 = JSON.parse(document.getElementById('labels5').textContent);
+            const data5 = JSON.parse(document.getElementById('data5').textContent);
+            const labels6 = JSON.parse(document.getElementById('labels6').textContent);
+            const data6 = JSON.parse(document.getElementById('data6').textContent);
+            const labels7 = JSON.parse(document.getElementById('labels7').textContent);
+            const data7 = JSON.parse(document.getElementById('data7').textContent);
+            const labels8 = JSON.parse(document.getElementById('labels8').textContent);
+            const data8 = JSON.parse(document.getElementById('data8').textContent);
+            const labels14 = JSON.parse(document.getElementById('labels14').textContent);
+            const data14 = JSON.parse(document.getElementById('data14').textContent);
+            const labels18 = JSON.parse(document.getElementById('labels18').textContent);
+            const data18_en_cours = JSON.parse(document.getElementById('data18_en_cours').textContent);
+            const data18_termines = JSON.parse(document.getElementById('data18_termines').textContent);
+            const labels19 = JSON.parse(document.getElementById('labels19').textContent);
+            const data19 = JSON.parse(document.getElementById('data19').textContent);
+            const labels22 = JSON.parse(document.getElementById('labels22').textContent);
+            const data22 = JSON.parse(document.getElementById('data22').textContent);
+            const labels23 = JSON.parse(document.getElementById('labels23').textContent);
+            const data23 = JSON.parse(document.getElementById('data23').textContent);
+            const labels24 = JSON.parse(document.getElementById('labels24').textContent);
+            const data24 = JSON.parse(document.getElementById('data24').textContent);
+            const labels25 = JSON.parse(document.getElementById('labels25').textContent);
+            const data25 = JSON.parse(document.getElementById('data25').textContent);
+            const labels26 = JSON.parse(document.getElementById('labels26').textContent);
+            const data26 = JSON.parse(document.getElementById('data26').textContent);
+            const labels28 = JSON.parse(document.getElementById('labels28').textContent);
+            const data28 = JSON.parse(document.getElementById('data28').textContent);
+
+            // 1. Moyennes par filière
+            createChart(
+                document.getElementById('chartMoyennesFilieres').getContext('2d'),
+                'bar', labels2, data2, 'Moyenne',
+                generateColors(labels2.length),
+                { indexAxis: 'y' }
+            );
+
+            // 2. Étudiants par classe
+            createChart(
+                document.getElementById('chartEtudiantsClasse').getContext('2d'),
+                'bar', labels3, data3, 'Nombre d\'étudiants',
+                generateColors(labels3.length),
+                { indexAxis: 'y' }
+            );
+
+            // 3. Réclamations par statut
+            createChart(
+                document.getElementById('chartReclamations').getContext('2d'),
+                'doughnut', labels5, data5, 'Réclamations',
+                ['#4e73df', '#1cc88a', '#36b9cc', '#f6c23e', '#e74a3b']
+            );
+
+            // 4. Présences par classe
+            createChart(
+                document.getElementById('chartPresencesClasse').getContext('2d'),
+                'bar', labels6, data6, 'Nombre de présences',
+                generateColors(labels6.length),
+                { indexAxis: 'y' }
+            );
+
+            // 5. Top étudiants par moyenne
+            createChart(
+                document.getElementById('chartTopEtudiantsMoyenne').getContext('2d'),
+                'bar', labels7, data7, 'Moyenne',
+                generateColors(labels7.length),
+                { indexAxis: 'y' }
+            );
+
+            // 6. Top étudiants par réclamations
+            createChart(
+                document.getElementById('chartTopEtudiantsReclamations').getContext('2d'),
+                'bar', labels8, data8, 'Nombre de réclamations',
+                generateColors(labels8.length),
+                { indexAxis: 'y' }
+            );
+
+            // 7. Évolution des présences par mois
+            createChart(
+                document.getElementById('chartEvolutionPresences').getContext('2d'),
+                'line', labels14, data14, 'Présences',
+                ['#4e73df']
+            );
+
+            // 8. Projets par annexe (graphique à barres groupées)
+            const ctx18 = document.getElementById('chartProjetsAnnexe').getContext('2d');
+            new Chart(ctx18, {
+                type: 'bar',
+                data: {
+                    labels: labels18,
+                    datasets: [
+                        {
+                            label: 'En cours',
+                            data: data18_en_cours,
+                            backgroundColor: '#4e73df'
+                        },
+                        {
+                            label: 'Terminés',
+                            data: data18_termines,
+                            backgroundColor: '#1cc88a'
+                        }
+                    ]
+                },
+                options: {
+                    scales: {
+                        x: {
+                            stacked: false
+                        },
+                        y: {
+                            stacked: false
+                        }
+                    }
+                }
+            });
+
+            // 9. Top 3 étudiants par filière
+            createChart(
+                document.getElementById('chartTopEtudiantsFiliere').getContext('2d'),
+                'bar', labels19, data19, 'Moyenne',
+                generateColors(labels19.length),
+                { indexAxis: 'y' }
+            );
+
+            // 10. Filieres par annexe
+            createChart(
+                document.getElementById('chartFilieresAnnexe').getContext('2d'),
+                'bar', labels22, data22, 'Nombre de filières',
+                generateColors(labels22.length),
+                { indexAxis: 'y' }
+            );
+
+            // 11. Classes par filière
+            createChart(
+                document.getElementById('chartClassesFiliere').getContext('2d'),
+                'bar', labels23, data23, 'Nombre de classes',
+                generateColors(labels23.length),
+                { indexAxis: 'y' }
+            );
+
+            // 12. Étudiants par annexe
+            createChart(
+                document.getElementById('chartEtudiantsAnnexe').getContext('2d'),
+                'bar', labels25, data25, 'Nombre d\'étudiants',
+                generateColors(labels25.length),
+                { indexAxis: 'y' }
+            );
+
+            // 13. Étudiants par filière
+            createChart(
+                document.getElementById('chartEtudiantsFiliere').getContext('2d'),
+                'bar', labels26, data26, 'Nombre d\'étudiants',
+                generateColors(labels26.length),
+                { indexAxis: 'y' }
+            );
+
+            // 14. Taux de présence par filière
+            createChart(
+                document.getElementById('chartPresenceFiliere').getContext('2d'),
+                'bar', labels28, data28, 'Taux de présence (%)',
+                generateColors(labels28.length),
+                { indexAxis: 'y' }
+            );
+
+            // Activer les tooltips Bootstrap
+            const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+            tooltipTriggerList.map(function (tooltipTriggerEl) {
+                return new bootstrap.Tooltip(tooltipTriggerEl);
+            });
+
+            // Animation pour la barre de progression du taux de présence
+            const progressBar = document.querySelector('.progress-bar');
+            if (progressBar) {
+                const taux = {{ taux_presence|default:0 }};
+                progressBar.style.width = taux + '%';
+                progressBar.setAttribute('aria-valuenow', taux);
+            }
+        });
+    </script>
+</div>
+{% endblock %}

@@ -1,0 +1,223 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white py-3">
+                    <h4 class="mb-0">
+                        <i class="fas fa-plus-circle me-2"></i>Ajouter des questions à: {{ evaluation.titre }}
+                    </h4>
+                </div>
+                <div class="card-body p-4">
+                    <form method="post" id="questionForm">
+                        {% csrf_token %}
+                        
+                        <div id="questions-container">
+                            <div class="question-group card mb-3" data-question-index="0">
+                                <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                                    <span class="fw-bold">Question 1</span>
+                                    <button type="button" class="btn btn-danger btn-sm remove-question">
+                                        <i class="fas fa-times"></i> Supprimer
+                                    </button>
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <label class="form-label fw-bold">Texte de la question <span class="text-danger">*</span></label>
+                                        <input type="text" class="form-control form-control-lg" name="question_text[]" required>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label class="form-label fw-bold">Type de question <span class="text-danger">*</span></label>
+                                        <select class="form-select form-select-lg question-type" name="question_type[]" required>
+                                            <option value="">Sélectionnez un type</option>
+                                            <option value="QCM">QCM</option>
+                                            <option value="TEXTE">Texte à rédiger</option>
+                                        </select>
+                                    </div>
+                                    
+                                    <div class="choices-container">
+                                        <div class="choice-group mb-2">
+                                            <div class="input-group">
+                                                <input type="text" class="form-control" name="choice_0_0" placeholder="Option de réponse">
+                                                <div class="input-group-text">
+                                                    <input type="checkbox" name="correct_0_0" class="form-check-input">
+                                                    <label class="form-check-label ms-2">Correct</label>
+                                                </div>
+                                                <button type="button" class="btn btn-danger remove-choice">×</button>
+                                            </div>
+                                        </div>
+                                        <button type="button" class="btn btn-secondary btn-sm add-choice">
+                                            <i class="fas fa-plus me-1"></i> Ajouter une option
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-between mt-4">
+                            <button type="button" class="btn btn-success" id="add-question">
+                                <i class="fas fa-plus me-1"></i> Ajouter une question
+                            </button>
+                            <div>
+                                <a href="{% url 'question_list' evaluation.id %}" class="btn btn-secondary me-2">
+                                    <i class="fas fa-times me-1"></i> Annuler
+                                </a>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-save me-1"></i> Enregistrer
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    let questionCount = 1;
+    
+    // Ajouter une question
+    document.getElementById('add-question').addEventListener('click', function() {
+        const questionsContainer = document.getElementById('questions-container');
+        const questionIndex = questionsContainer.querySelectorAll('.question-group').length;
+        const template = document.querySelector('.question-group').cloneNode(true);
+        
+        // Mettre à jour les attributs de données
+        template.setAttribute('data-question-index', questionIndex);
+        
+        // Mettre à jour l'en-tête
+        template.querySelector('.card-header span').textContent = `Question ${questionIndex + 1}`;
+        
+        // Réinitialiser les champs
+        template.querySelector('input[name="question_text[]"]').value = '';
+        template.querySelector('select[name="question_type[]"]').value = '';
+        
+        // Mettre à jour les choix
+        const choicesContainer = template.querySelector('.choices-container');
+        choicesContainer.innerHTML = `
+            <div class="choice-group mb-2">
+                <div class="input-group">
+                    <input type="text" class="form-control" name="choice_${questionIndex}_0" placeholder="Option de réponse">
+                    <div class="input-group-text">
+                        <input type="checkbox" name="correct_${questionIndex}_0" class="form-check-input">
+                        <label class="form-check-label ms-2">Correct</label>
+                    </div>
+                    <button type="button" class="btn btn-danger remove-choice">×</button>
+                </div>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm add-choice">
+                <i class="fas fa-plus me-1"></i> Ajouter une option
+            </button>
+        `;
+        
+        // Réattacher les événements
+        const addChoiceBtn = template.querySelector('.add-choice');
+        addChoiceBtn.addEventListener('click', function() {
+            addChoice(this, questionIndex);
+        });
+        
+        template.querySelector('.remove-question').addEventListener('click', function() {
+            if (document.querySelectorAll('.question-group').length > 1) {
+                this.closest('.question-group').remove();
+                reindexQuestions();
+            }
+        });
+        
+        // Gérer le changement de type de question
+        template.querySelector('.question-type').addEventListener('change', function() {
+            const choicesContainer = this.closest('.card-body').querySelector('.choices-container');
+            if (this.value === 'TEXTE') {
+                choicesContainer.style.display = 'none';
+            } else {
+                choicesContainer.style.display = 'block';
+            }
+        });
+        
+        questionsContainer.appendChild(template);
+        questionCount++;
+    });
+    
+    // Ajouter un choix
+    function addChoice(button, questionIndex) {
+        const choicesContainer = button.previousElementSibling;
+        const choiceIndex = choicesContainer.querySelectorAll('.choice-group').length;
+        
+        const choiceGroup = document.createElement('div');
+        choiceGroup.className = 'choice-group mb-2';
+        choiceGroup.innerHTML = `
+            <div class="input-group">
+                <input type="text" class="form-control" name="choice_${questionIndex}_${choiceIndex}" placeholder="Option de réponse">
+                <div class="input-group-text">
+                    <input type="checkbox" name="correct_${questionIndex}_${choiceIndex}" class="form-check-input">
+                    <label class="form-check-label ms-2">Correct</label>
+                </div>
+                <button type="button" class="btn btn-danger remove-choice">×</button>
+            </div>
+        `;
+        
+        choiceGroup.querySelector('.remove-choice').addEventListener('click', function() {
+            this.closest('.choice-group').remove();
+        });
+        
+        choicesContainer.appendChild(choiceGroup);
+    }
+    
+    // Réindexer les questions après suppression
+    function reindexQuestions() {
+        const questions = document.querySelectorAll('.question-group');
+        questions.forEach((question, index) => {
+            question.setAttribute('data-question-index', index);
+            question.querySelector('.card-header span').textContent = `Question ${index + 1}`;
+            
+            // Mettre à jour les noms des champs de question
+            const questionTextInput = question.querySelector('input[name="question_text[]"]');
+            const questionTypeSelect = question.querySelector('select[name="question_type[]"]');
+            
+            // Mettre à jour les choix
+            const choiceInputs = question.querySelectorAll('input[name^="choice_"]');
+            const correctCheckboxes = question.querySelectorAll('input[name^="correct_"]');
+            
+            choiceInputs.forEach(input => {
+                const oldName = input.getAttribute('name');
+                const parts = oldName.split('_');
+                input.setAttribute('name', `choice_${index}_${parts[2]}`);
+            });
+            
+            correctCheckboxes.forEach(checkbox => {
+                const oldName = checkbox.getAttribute('name');
+                const parts = oldName.split('_');
+                checkbox.setAttribute('name', `correct_${index}_${parts[2]}`);
+            });
+        });
+    }
+    
+    // Initialiser les événements pour la première question
+    document.querySelector('.add-choice').addEventListener('click', function() {
+        const questionIndex = this.closest('.question-group').getAttribute('data-question-index');
+        addChoice(this, parseInt(questionIndex));
+    });
+    
+    document.querySelector('.remove-question').addEventListener('click', function() {
+        if (document.querySelectorAll('.question-group').length > 1) {
+            this.closest('.question-group').remove();
+            reindexQuestions();
+        }
+    });
+    
+    // Gérer le changement de type de question pour la première question
+    document.querySelector('.question-type').addEventListener('change', function() {
+        const choicesContainer = this.closest('.card-body').querySelector('.choices-container');
+        if (this.value === 'TEXTE') {
+            choicesContainer.style.display = 'none';
+        } else {
+            choicesContainer.style.display = 'block';
+        }
+    });
+});
+</script>
+{% endblock %}

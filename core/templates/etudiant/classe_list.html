@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2><i class="fas fa-chalkboard me-2"></i>Liste des Classes</h2>
+                <span class="badge bg-primary fs-6">{{ classes.count }} classe(s)</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtres -->
+    <div class="card shadow mb-4">
+        <div class="card-header bg-light py-3">
+            <h5 class="mb-0"><i class="fas fa-filter me-2"></i>Filtres</h5>
+        </div>
+        <div class="card-body">
+            <form method="get" id="filterForm">
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <label class="form-label fw-bold">Filière</label>
+                        <select name="filiere" class="form-select">
+                            <option value="0">Toutes les filières</option>
+                            {% for filiere in filieres %}
+                            <option value="{{ filiere.id }}" {% if request.GET.filiere == filiere.id|stringformat:"s" %}selected{% endif %}>
+                                {{ filiere.nom }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label class="form-label fw-bold">Annexe</label>
+                        <select name="annexe" class="form-select">
+                            <option value="0">Toutes les annexes</option>
+                            {% for annexe in annexes %}
+                            <option value="{{ annexe.id }}" {% if request.GET.annexe == annexe.id|stringformat:"s" %}selected{% endif %}>
+                                 {{ annexe.nom }} - {{ annexe.universite.nom }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="col-md-3 mb-3 d-flex align-items-end gap-2">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-filter me-1"></i> Filtrer
+                        </button>
+                        <a href="{% url 'classe_list' %}" class="btn btn-secondary">
+                            <i class="fas fa-times"></i>
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Tableau des classes -->
+    <div class="card shadow">
+        <div class="card-header bg-light py-3">
+            <h5 class="mb-0"><i class="fas fa-list me-2"></i>Classes</h5>
+        </div>
+        <div class="card-body">
+            {% if classes %}
+            <div class="table-responsive">
+                <table id="classesTable" class="table table-striped table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Nom</th>
+                            <th>Filière</th>
+                            <th>Annexe</th>
+                            <th>Université</th>
+                            <th>Année académique</th>
+                            <th>Étudiants</th>
+                            <th class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for classe in classes %}
+                        <tr>
+                            <td>{{ classe.nom }}</td>
+                            <td>{{ classe.filiere.nom }}</td>
+                            <td>{{ classe.filiere.annexe.nom }}</td>
+                            <td>{{ classe.filiere.annexe.universite.nom }}</td>
+                            <td>{{ classe.annee.libelle }}</td>
+                            <td>
+                                <span class="badge bg-info">{{ classe.etudiants.count }}</span>
+                            </td>
+                            <td class="text-center">
+                                <div class="btn-group" role="group">
+                                    <a href="{% url 'etudiant_list_classe' classe.id %}" class="btn btn-sm btn-info"
+                                       data-bs-toggle="tooltip" title="Voir les étudiants">
+                                        <i class="fas fa-users me-1"></i> Étudiants
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="alert alert-info text-center py-4">
+                <i class="fas fa-chalkboard fa-2x text-muted mb-2"></i>
+                <p class="text-muted">Aucune classe trouvée.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- DataTables Scripts -->
+<link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+<link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/buttons/2.4.1/css/buttons.bootstrap5.min.css">
+
+<script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+<script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+
+<script>
+    $(document).ready(function() {
+        $('#classesTable').DataTable({
+            language: {
+                url: 'https://cdn.datatables.net/plug-ins/1.13.6/i18n/fr-FR.json'
+            },
+            pageLength: 10,
+            lengthMenu: [[10, 25, 50, -1], [10, 25, 50, "Tous"]],
+            columnDefs: [
+                { orderable: false, targets: [5, 6] }
+            ],
+            order: [[0, 'asc']]
+        });
+
+        // Activation des tooltips
+        $('[data-bs-toggle="tooltip"]').tooltip();
+    });
+</script>
+{% endblock %}

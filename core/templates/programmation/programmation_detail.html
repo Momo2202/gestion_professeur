@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2><i class="fas fa-info-circle me-2"></i>Détails de la Programmation</h2>
+                
+            </div>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6">
+            <div class="card shadow">
+                <div class="card-header bg-info text-white py-3">
+                    <h4 class="mb-0">
+                        <i class="fas fa-calendar-alt me-2"></i>{{ programmation.cours.titre }}
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5 class="text-primary"><i class="fas fa-book me-2"></i>Cours</h5>
+                            <p class="fs-5">{{ programmation.cours.titre }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h5 class="text-primary"><i class="fas fa-chalkboard me-2"></i>Classe</h5>
+                            <p class="fs-5">{{ programmation.classe.nom }}</p>
+                        </div>
+                    </div>
+
+                    <div class="row mt-4">
+                        <div class="col-md-6">
+                            <h5 class="text-primary"><i class="fas fa-graduation-cap me-2"></i>Filière</h5>
+                            <p class="fs-6">{{ programmation.classe.filiere.nom }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h5 class="text-primary"><i class="fas fa-building me-2"></i>Annexe</h5>
+                            <p class="fs-6">{{ programmation.classe.filiere.annexe.nom }}</p>
+                        </div>
+                    </div>
+
+                    <div class="row mt-4">
+                        <div class="col-md-6">
+                            <h5 class="text-primary"><i class="fas fa-calendar-plus me-2"></i>Date de début</h5>
+                            <p class="fs-6">{{ programmation.date_debut }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h5 class="text-primary"><i class="fas fa-clock me-2"></i>Horaires</h5>
+                            <p class="fs-6">{{ programmation.horaires }}</p>
+                        </div>
+                    </div>
+
+                    <div class="row mt-4">
+                        <div class="col-md-6">
+                            <h5 class="text-primary"><i class="fas fa-calendar-plus me-2"></i>Date de création</h5>
+                            <p class="fs-6">{{ programmation.date_creation|date:"d/m/Y H:i" }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h5 class="text-primary"><i class="fas fa-calendar-check me-2"></i>Dernière modification</h5>
+                            <p class="fs-6">{{ programmation.date_modification|date:"d/m/Y H:i" }}</p>
+                        </div>
+                    </div>
+
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <h5 class="text-primary"><i class="fas fa-info-circle me-2"></i>Statut</h5>
+                            <p>
+                                {% if programmation.active %}
+                                <span class="badge bg-success fs-6">Active</span>
+                                {% else %}
+                                <span class="badge bg-secondary fs-6">Inactive</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-light">
+                    <div class="d-flex justify-content-between">
+                        <div class="btn-group">
+                            <a href="{% url 'programmation_update' programmation.id %}" class="btn btn-warning me-2" 
+                               data-bs-toggle="tooltip" title="Modifier cette programmation">
+                                <i class="fas fa-edit me-1"></i> Modifier
+                            </a>
+                            {% if programmation.active %}
+                            <form action="{% url 'programmation_delete' programmation.id %}" method="post" class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-danger" 
+                                        onclick="return confirm('Êtes-vous sûr de vouloir désactiver cette programmation ?')"
+                                        data-bs-toggle="tooltip" title="Désactiver cette programmation">
+                                    <i class="fas fa-archive me-1"></i> Désactiver
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                       
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Activation des tooltips
+    $(document).ready(function(){
+        $('[data-bs-toggle="tooltip"]').tooltip();
+    });
+</script>
+{% endblock %}

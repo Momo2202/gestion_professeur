@@ -1,0 +1,488 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}Notes - {{ cours.cours.nom }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2><i class="fas fa-cog me-2"></i>Notes pour: {{ cours.cours.nom }}</h2>
+                <div>
+                    <a href="{% url 'note_class_detail' cours.classe.id %}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left me-1"></i> Retour aux cours
+                    </a>
+                    <a href="{% url 'evaluation_list' cours.id %}" class="btn btn-info">
+                        <i class="fas fa-tasks me-1"></i> Évaluations
+                    </a>
+                </div>
+            </div>
+            <p class="text-muted">
+                Classe: {{ cours.classe.nom }} |
+                Enseignant: {% if cours.enseignant %}{{ cours.enseignant.user.get_full_name }}{% else %}Non assigné{% endif %}
+            </p>
+        </div>
+    </div>
+
+    <div class="card shadow mb-4">
+        <div class="card-header bg-light py-3">
+            <h5 class="mb-0"><i class="fas fa-tools me-2"></i>Actions sur les notes</h5>
+        </div>
+        <div class="card-body">
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{% url 'ajouter_notes_cours' cours.id %}" class="btn btn-success">
+                    <i class="fas fa-plus me-1"></i> Ajouter des notes
+                </a>
+                <a href="{% url 'modifier_notes_cours' cours.id %}" class="btn btn-warning">
+    <i class="fas fa-edit me-1"></i> Modifier les notes
+                </a>
+
+                <a href="{% url 'export_notes_csv' cours.id %}" class="btn btn-info">
+                    <i class="fas fa-download me-1"></i> Exporter CSV
+                </a>
+                <a href="{% url 'import_notes_csv' cours.id %}" class="btn btn-secondary">
+                    <i class="fas fa-upload me-1"></i> Importer CSV
+                </a>
+                <button type="button" class="btn btn-excel" onclick="exportToExcel()">
+                    <i class="fas fa-file-excel me-1"></i> Excel
+                </button>
+                <button type="button" class="btn btn-danger" onclick="exportToPDF()">
+                    <i class="fas fa-file-pdf me-1"></i> PDF
+                </button>
+            </div>
+        </div>
+    </div>
+
+    {% if types_notes %}
+    <div class="card shadow">
+        <div class="card-header bg-light py-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-table me-2"></i>Notes des étudiants</h5>
+                <div class="export-buttons-mobile d-md-none">
+                    <button class="btn btn-sm btn-excel" onclick="exportToExcel()" title="Exporter Excel">
+                        <i class="fas fa-file-excel"></i>
+                    </button>
+                    <button class="btn btn-sm btn-danger" onclick="exportToPDF()" title="Exporter PDF">
+                        <i class="fas fa-file-pdf"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover" id="notes-table">
+                   <thead class="table-dark">
+    <tr>
+        <th>Étudiant</th>
+        <th class="text-center">Note Classe</th>
+        <th class="text-center">Note Examen</th>
+        <th class="text-center">Moy. Générale</th>
+        <th class="text-center">Statut</th>
+        <th class="text-center">Appréciation</th>  <!-- Nouvelle colonne -->
+        
+        <!-- Notes de projet -->
+        {% for type_note in types_notes %}
+            {% if type_note|slice:":6" == "" %}
+                <th class="text-center">
+                    {# Afficher le titre du projet #}
+                    {{ projets_notes|get_item:type_note|truncatewords:3 }}
+                </th>
+            {% endif %}
+        {% endfor %}
+        
+        <!-- Autres notes (exclure les notes calculées) -->
+        {% for type_note in types_notes %}
+            {% if type_note not in excluded_list and type_note not in notes_calculees and type_note|slice:":6" != "" %}
+                <th class="text-center">
+                    {{ type_note }}
+                </th>
+            {% endif %}
+        {% endfor %}
+    </tr>
+</thead>
+                    <tbody>
+    {% for data in etudiants_data %}
+    <tr>
+        <td>
+            <h6 class="mb-0">{{ data.etudiant.nom }} {{ data.etudiant.prenom }}</h6>
+        </td>
+        
+        <!-- Note Classe -->
+        <td class="text-center">
+            <span class="fw-bold">
+                {% if data.notes.NOTE_CLASSE %}
+                    {{ data.notes.NOTE_CLASSE }}/20
+                {% else %}
+                    -
+                {% endif %}
+            </span>
+        </td>
+        
+        <!-- Note Examen -->
+        <td class="text-center">
+            <span class="fw-bold">
+                {% if data.notes.NOTE_EXAMEN %}
+                    {{ data.notes.NOTE_EXAMEN }}/20
+                {% else %}
+                    -
+                {% endif %}
+            </span>
+        </td>
+        
+        <!-- Moyenne Générale -->
+        <td class="text-center">
+            <span class="fw-bold {% if data.notes.MOYENNE_GENERALE and data.notes.MOYENNE_GENERALE >= 10 %}text-success{% elif data.notes.MOYENNE_GENERALE %}text-danger{% endif %}">
+                {% if data.notes.MOYENNE_GENERALE %}
+                    {{ data.notes.MOYENNE_GENERALE }}/20
+                {% else %}
+                    -
+                {% endif %}
+            </span>
+        </td>
+        
+        <!-- Statut -->
+        <td class="text-center">
+            <span class="badge {% if data.notes.STATUT == 'VALIDÉ' %}bg-success{% else %}bg-danger{% endif %}">
+                {{ data.notes.STATUT|default:'-' }}
+            </span>
+        </td>
+        
+        <!-- Appréciation -->
+        <td class="text-center">
+            <span class="fw-bold 
+                {% if data.notes.APPRECIATION == 'Insuffisant' %}text-danger
+                {% elif data.notes.APPRECIATION == 'Passable' %}text-warning
+                {% elif data.notes.APPRECIATION == 'Assez-Bien' %}text-info
+                {% elif data.notes.APPRECIATION == 'Bien' %}text-primary
+                {% elif data.notes.APPRECIATION == 'Très-Bien' %}text-success
+                {% elif data.notes.APPRECIATION == 'Excellent' %}text-excellent
+                {% endif %}">
+                {{ data.notes.APPRECIATION|default:'-' }}
+            </span>
+        </td>
+        
+        <!-- Notes de projet -->
+        {% for type_note in types_notes %}
+            {% if type_note|slice:":6" == "" %}                
+                <td class="text-center">
+                    <span class="fw-bold">
+                        {% with note_value=data.notes|get_item:type_note %}
+                            {% if note_value %}
+                                {{ note_value }}/20
+                            {% else %}
+                                -
+                            {% endif %}
+                        {% endwith %}
+                    </span>
+                </td>
+            {% endif %}
+        {% endfor %}
+        
+        <!-- Autres notes (exclure les notes calculées) -->
+        {% for type_note in types_notes %}
+            {% if type_note not in excluded_list and type_note not in notes_calculees and type_note|slice:":6" != "" %}
+                <td class="text-center">
+                    <span class="fw-bold">
+                        {% with note_value=data.notes|get_item:type_note %}
+                            {% if note_value %}
+                                {{ note_value }}/20
+                            {% else %}
+                                -
+                            {% endif %}
+                        {% endwith %}
+                    </span>
+                </td>
+            {% endif %}
+        {% endfor %}
+    </tr>
+    {% endfor %}
+</tbody>
+                </table>
+            </div>
+            
+            <!-- STATISTIQUES DES ÉTUDIANTS -->
+            {% if meilleurs_etudiants or moins_bons_etudiants %}
+            <div class="row mt-5">
+                <!-- 3 Meilleurs étudiants -->
+                {% if meilleurs_etudiants %}
+                <div class="col-md-6 mb-3">
+                    <div class="card border-success">
+                        <div class="card-header bg-success text-white">
+                            <h5 class="mb-0"><i class="fas fa-trophy me-2"></i>Top 3 des étudiants</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="list-group">
+                                {% for etudiant in meilleurs_etudiants %}
+                                <div class="list-group-item list-group-item-action">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <h6 class="mb-1">{{ forloop.counter }}. {{ etudiant.etudiant.nom }} {{ etudiant.etudiant.prenom }}</h6>
+                                            <small class="text-muted">Moyenne: {{ etudiant.moyenne|floatformat:2 }}/20</small>
+                                        </div>
+                                        <span class="badge bg-success rounded-pill">{{ forloop.counter }}</span>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- 3 Moins bons étudiants -->
+                {% if moins_bons_etudiants %}
+                <div class="col-md-6 mb-3">
+                    <div class="card border-warning">
+                        <div class="card-header bg-warning text-dark">
+                            <h5 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i>Étudiants en difficulté</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="list-group">
+                                {% for etudiant in moins_bons_etudiants %}
+                                <div class="list-group-item list-group-item-action">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <h6 class="mb-1">{{ forloop.counter }}. {{ etudiant.etudiant.nom }} {{ etudiant.etudiant.prenom }}</h6>
+                                            <small class="text-muted">Moyenne: {{ etudiant.moyenne|floatformat:2 }}/20</small>
+                                        </div>
+                                        <span class="badge bg-warning rounded-pill">{{ forloop.counter }}</span>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <div class="mt-4">
+                <h5>Actions de calcul</h5>
+                <div class="d-flex flex-wrap gap-2">
+                    <form method="post" action="{% url 'calculer_notes_classe' cours.id %}" class="d-inline">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline-primary">
+                            <i class="fas fa-calculator me-1"></i> Calculer Notes Classe
+                        </button>
+                    </form>
+                    <form method="post" action="{% url 'calculer_note_examen' cours.id %}" class="d-inline">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline-primary">
+                            <i class="fas fa-calculator me-1"></i> Calculer Notes Examen
+                        </button>
+                    </form>
+                    <form method="post" action="{% url 'calculer_moyenne_generale' cours.id %}" class="d-inline">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline-success">
+                            <i class="fas fa-chart-line me-1"></i> Calculer Moyennes
+                        </button>
+                    </form>
+                    <a href="{% url 'selectionner_notes_calcul' cours.id %}" class="btn btn-outline-info">
+                        <i class="fas fa-sliders-h me-1"></i> Configurer Calcul
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="card shadow">
+        <div class="card-body text-center py-5">
+            <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+            <h5 class="text-muted">Aucune note enregistrée pour ce cours</h5>
+            <a href="{% url 'ajouter_notes_cours' cours.id %}" class="btn btn-primary mt-3">
+                <i class="fas fa-plus me-1"></i> Ajouter les premières notes
+            </a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Include necessary libraries for export -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+
+<script>
+function exportToExcel() {
+    const table = document.getElementById('notes-table');
+    const wb = XLSX.utils.book_new();
+
+    // Informations générales
+    const infos = [
+        ["Université:", "{{ universite.nom|default:'-' }}"],
+        ["Classe:", "{{ cours.classe.nom }}"],
+        ["Annexe:", "{{ cours.classe.annexe|default:'-' }}"],
+        ["Date:", new Date().toLocaleDateString()],
+        []
+    ];
+
+    const ws_data = infos;
+    ws_data.push(["Nom", "Prénom", "Note Classe", "Note Examen", "Moyenne Générale", "Statut"]);
+
+    for (let i = 1; i < table.rows.length; i++) {
+        const cells = table.rows[i].cells;
+        const fullName = cells[0].textContent.trim().split(' ');
+        const nom = fullName.slice(0, -1).join(' ');
+        const prenom = fullName.slice(-1).join('');
+        ws_data.push([
+            nom,
+            prenom,
+            cells[1].textContent.trim(),
+            cells[2].textContent.trim(),
+            cells[3].textContent.trim(),
+            cells[4].textContent.trim()
+        ]);
+    }
+
+    const ws = XLSX.utils.aoa_to_sheet(ws_data);
+    XLSX.utils.book_append_sheet(wb, ws, "Notes");
+    XLSX.writeFile(wb, `notes_{{ cours.cours.nom }}_{{ cours.classe.nom }}_${new Date().toISOString().split('T')[0]}.xlsx`);
+}
+
+function exportToPDF() {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+
+    // Informations générales
+    doc.setFontSize(14);
+    doc.text('Notes - {{ cours.cours.nom }}', 14, 15);
+    doc.setFontSize(11);
+    doc.text('Université: {{ universite.nom|default:"-" }}', 14, 22);
+    doc.text('Classe: {{ cours.classe.nom }}', 14, 28);
+    doc.text('Annexe: {{ cours.classe.annexe|default:"-" }}', 14, 34);
+    doc.text('Date: ' + new Date().toLocaleDateString(), 14, 40);
+
+    // Préparer tableau
+    const table = document.getElementById('notes-table');
+    const headers = ["Nom", "Prénom", "Note Classe", "Note Examen", "Moyenne Générale", "Statut"];
+    const rows = [];
+
+    for (let i = 1; i < table.rows.length; i++) {
+        const cells = table.rows[i].cells;
+        const fullName = cells[0].textContent.trim().split(' ');
+        const nom = fullName.slice(0, -1).join(' ');
+        const prenom = fullName.slice(-1).join('');
+        rows.push([
+            nom,
+            prenom,
+            cells[1].textContent.trim(),
+            cells[2].textContent.trim(),
+            cells[3].textContent.trim(),
+            cells[4].textContent.trim()
+        ]);
+    }
+
+    doc.autoTable({
+        head: [headers],
+        body: rows,
+        startY: 50,
+        theme: 'grid',
+        styles: { fontSize: 8 },
+        headStyles: { fillColor: [52, 58, 64], textColor: 255, fontStyle: 'bold' },
+        alternateRowStyles: { fillColor: [240, 240, 240] }
+    });
+
+    doc.save(`notes_{{ cours.cours.nom }}_{{ cours.classe.nom }}_${new Date().toISOString().split('T')[0]}.pdf`);
+}
+
+// Make table responsive for mobile
+document.addEventListener('DOMContentLoaded', function() {
+    const table = document.getElementById('notes-table');
+    if (window.innerWidth < 768) {
+        table.classList.add('table-sm');
+    }
+});
+</script>
+
+<style>
+.btn-excel {
+    background-color: #217346;
+    color: white;
+    border: none;
+}
+
+.btn-excel:hover {
+    background-color: #1a5c38;
+    color: white;
+}
+
+.export-buttons-mobile {
+    display: flex;
+    gap: 5px;
+}
+.text-excellent {
+    color: #17a2b8 !important;
+    font-weight: bold;
+}
+
+/* Responsive table styles */
+@media (max-width: 768px) {
+    .table-responsive {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    
+    .table th, .table td {
+        white-space: nowrap;
+        padding: 0.5rem;
+    }
+    
+    .table thead th {
+        font-size: 0.8rem;
+    }
+    
+    .table tbody td {
+        font-size: 0.9rem;
+    }
+    
+    .badge {
+        font-size: 0.8rem;
+        padding: 0.3em 0.6em;
+    }
+}
+
+.list-group-item {
+    border-left: 4px solid transparent;
+    transition: all 0.3s ease;
+}
+
+.list-group-item:hover {
+    transform: translateX(5px);
+    background-color: #f8f9fa;
+}
+
+.border-success .list-group-item {
+    border-left-color: #198754;
+}
+
+.border-warning .list-group-item {
+    border-left-color: #ffc107;
+}
+
+.badge {
+    font-size: 1rem;
+    padding: 0.5em 0.8em;
+    min-width: 35px;
+}
+
+.card-header h5 {
+    font-weight: 600;
+}
+
+.text-xs {
+    font-size: 0.7rem;
+}
+
+/* Highlight important columns */
+.text-success {
+    font-weight: bold;
+}
+
+.text-danger {
+    font-weight: bold;
+}
+</style>
+{% endblock %}

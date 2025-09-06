@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2><i class="fas fa-tasks me-2"></i>Assigner des sujets aux groupes - {{ projet.titre }}</h2>
+                <div>
+                    <a href="{% url 'gerer_groupes' projet.id %}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left me-1"></i> Retour aux groupes
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow">
+        <div class="card-header bg-light py-3">
+            <h5 class="mb-0"><i class="fas fa-list me-2"></i>Groupes et sujets</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Groupe</th>
+                            <th>Membres</th>
+                            <th>Sujet assigné</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for groupe in groupes %}
+                        <tr>
+                            <td>
+                                <strong>{{ groupe.nom }}</strong>
+                                <br>
+                                <small class="text-muted">{{ groupe.etudiants.count }} membre(s)</small>
+                            </td>
+                            <td>
+                                {% for etudiant in groupe.etudiants.all %}
+                                • {{ etudiant.prenom }} {{ etudiant.nom }}<br>
+                                {% endfor %}
+                            </td>
+                            <td>
+                                {% if groupe.sujet %}
+                                <div class="alert alert-success p-2 mb-0">
+                                    <strong>{{ groupe.sujet.titre }}</strong>
+                                    <br>
+                                    <small>{{ groupe.sujet.description|truncatewords:10 }}</small>
+                                    {% if groupe.sujet.fichier_sujet %}
+                                    <br>
+                                    <a href="{{ groupe.sujet.fichier_sujet.url }}" class="btn btn-sm btn-outline-primary mt-1">
+                                        <i class="fas fa-download me-1"></i> Télécharger
+                                    </a>
+                                    {% endif %}
+                                </div>
+                                {% else %}
+                                <span class="text-danger fst-italic">Aucun sujet assigné</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <form method="post" class="d-flex gap-2">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="groupe_id" value="{{ groupe.id }}">
+                                    <select name="sujet_id" class="form-select form-select-sm">
+                                        <option value="">-- Choisir un sujet --</option>
+                                        {% for sujet in sujets %}
+                                        <option value="{{ sujet.id }}" {% if groupe.sujet and groupe.sujet.id == sujet.id %}selected{% endif %}>
+                                            {{ sujet.titre|truncatewords:5 }}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                    <button type="submit" class="btn btn-primary btn-sm">
+                                        <i class="fas fa-check"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    {% if sujets %}
+    <div class="card shadow mt-4">
+        <div class="card-header bg-info text-white py-3">
+            <h5 class="mb-0"><i class="fas fa-book me-2"></i>Sujets disponibles</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                {% for sujet in sujets %}
+                <div class="col-md-6 mb-3">
+                    <div class="card">
+                        <div class="card-body">
+                            <h6 class="card-title">{{ sujet.titre }}</h6>
+                            <p class="card-text">{{ sujet.description|truncatewords:20 }}</p>
+                            {% if sujet.fichier_sujet %}
+                            <a href="{{ sujet.fichier_sujet.url }}" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-download me-1"></i> Télécharger
+                            </a>
+                            {% endif %}
+                            <div class="mt-2">
+                                <small class="text-muted">
+                                    Code: <code>{{ sujet.code_unique }}</code>
+                                    {% if sujet.groupes_assignes.exists %}
+                                    - Assigné à: 
+                                    {% for groupe_assigné in sujet.groupes_assignes.all %}
+                                    {{ groupe_assigné.nom }}{% if not forloop.last %}, {% endif %}
+                                    {% endfor %}
+                                    {% endif %}
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

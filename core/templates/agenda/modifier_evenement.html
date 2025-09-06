@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white py-3">
+                    <h4 class="mb-0">
+                        <i class="fas fa-edit me-2"></i>
+                        Modifier l'événement
+                    </h4>
+                </div>
+                <div class="card-body p-4">
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label for="titre" class="form-label fw-bold">Titre <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control form-control-lg" id="titre" name="titre" 
+                                   value="{{ evenement.titre }}" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="description" class="form-label fw-bold">Description</label>
+                            <textarea class="form-control form-control-lg" id="description" name="description" rows="3">{{ evenement.description }}</textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="type_evenement" class="form-label fw-bold">Type <span class="text-danger">*</span></label>
+                            <select class="form-select form-select-lg" id="type_evenement" name="type_evenement" required>
+                                {% for code, label in evenement_model.EvenementAgenda.TYPE_EVENEMENT_CHOICES %}
+                                    <option value="{{ code }}" {% if evenement.type_evenement == code %}selected{% endif %}>
+                                        {{ label }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="date_debut" class="form-label fw-bold">Date début <span class="text-danger">*</span></label>
+                            <input type="datetime-local" class="form-control form-control-lg" id="date_debut" name="date_debut" 
+                                   value="{{ evenement.date_debut|date:'Y-m-d\\TH:i' }}" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="date_fin" class="form-label fw-bold">Date fin</label>
+                            <input type="datetime-local" class="form-control form-control-lg" id="date_fin" name="date_fin" 
+                                   value="{{ evenement.date_fin|date:'Y-m-d\\TH:i' }}">
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="lieu" class="form-label fw-bold">Lieu</label>
+                            <input type="text" class="form-control form-control-lg" id="lieu" name="lieu" 
+                                   value="{{ evenement.lieu }}">
+                        </div>
+
+                        <div class="mb-3 form-check form-switch">
+                            <input type="checkbox" class="form-check-input" id="rappel" name="rappel" 
+                                   {% if evenement.rappel %}checked{% endif %}>
+                            <label class="form-check-label fw-bold" for="rappel">Rappel</label>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                            <a href="{% url 'agenda_liste' %}" class="btn btn-secondary me-md-2 px-4">
+                                <i class="fas fa-times me-1"></i> Annuler
+                            </a>
+                            <button type="submit" class="btn btn-primary px-4">
+                                <i class="fas fa-save me-1"></i> Modifier
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

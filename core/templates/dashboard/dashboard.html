@@ -1,0 +1,881 @@
+{% extends "base.html" %}
+{% load static %}
+{% load custom_filters %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1 class="mb-4">📊 Tableau de bord académique</h1>
+
+    <style>
+        /* Styles améliorés pour les cartes et graphiques */
+        .dashboard-card {
+            min-height: 320px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+        
+        .dashboard-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .dashboard-card canvas {
+            height: 250px !important;
+            max-height: 250px;
+            width: 100% !important;
+        }
+        
+        .stat-card {
+            border-left: 4px solid #4e73df;
+            border-radius: 8px;
+        }
+        
+        .stat-card h2 {
+            color: #4e73df;
+            font-weight: bold;
+        }
+        
+        .progress {
+            height: 20px;
+            border-radius: 10px;
+        }
+        
+        .progress-bar-success {
+            background-color: #1cc88a;
+        }
+        
+        .section-title {
+            border-bottom: 2px solid #4e73df;
+            padding-bottom: 10px;
+            margin: 30px 0 20px 0;
+            color: #2e59d9;
+        }
+        
+        .cours-item {
+            transition: all 0.2s ease;
+            border-left: 4px solid rgba(0,0,0,0.2);
+            cursor: pointer;
+            padding: 0.5rem 1rem;
+            margin-bottom: 0.5rem;
+            border-radius: 0.375rem;
+            color: white;
+        }
+        .cours-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        
+        .cours-color-1 { background-color: #4e73df; }
+        .cours-color-2 { background-color: #1cc88a; }
+        .cours-color-3 { background-color: #36b9cc; }
+        .cours-color-4 { background-color: #f6c23e; }
+        .cours-color-5 { background-color: #e74a3b; }
+        .cours-color-6 { background-color: #858796; }
+        
+        .badge-color-1 { background-color: #4e73df; color: white; }
+        .badge-color-2 { background-color: #1cc88a; color: white; }
+        .badge-color-3 { background-color: #36b9cc; color: white; }
+        .badge-color-4 { background-color: #f6c23e; color: white; }
+        .badge-color-5 { background-color: #e74a3b; color: white; }
+        .badge-color-6 { background-color: #858796; color: white; }
+        
+        .emploi-card {
+            border-radius: 10px;
+            margin-bottom: 15px;
+            transition: transform 0.2s ease;
+        }
+        .emploi-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .nav-tabs .nav-link {
+            font-weight: 500;
+            color: #495057;
+        }
+        .nav-tabs .nav-link.active {
+            font-weight: 600;
+            color: #4e73df;
+            border-bottom: 3px solid #4e73df;
+        }
+    </style>
+
+    <!-- Statistiques globales -->
+    <div class="row">
+        {% for key, value in stats.items %}
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stat-card shadow-sm h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                {{ key|capfirst }}
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ value }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-calendar fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Taux de présence -->
+    <div class="card dashboard-card mb-4">
+        <div class="card-body">
+            <h5>Taux de présence global</h5>
+            <p class="h3">{{ taux_presence|default:0 }} %</p>
+            <div class="progress">
+                <div class="progress-bar progress-bar-success"
+                     role="progressbar"
+                     aria-valuenow="{{ taux_presence|default:0|floatformat:0 }}"
+                     aria-valuemin="0" aria-valuemax="100">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow mb-4" id="emploi-du-temps-container">
+        <div class="card-header bg-primary text-white py-3 d-flex justify-content-between align-items-center">
+            <h6 class="m-0 font-weight-bold">
+                <i class="fas fa-calendar-alt me-2"></i>
+                Semaine du {{ semaine_courante|date:'d/m/Y' }}
+            </h6>
+            <div>
+                <a href="#emploi-du-temps-container" 
+                   class="btn btn-sm btn-light me-2"
+                   onclick="changeSemaine('{{ semaine_precedente|date:'Y-m-d' }}', event)">
+                    <i class="fas fa-chevron-left"></i> Précédente
+                </a>
+                <a href="#emploi-du-temps-container"
+                   class="btn btn-sm btn-light"
+                   onclick="changeSemaine('{{ semaine_suivante|date:'Y-m-d' }}', event)">
+                    Suivante <i class="fas fa-chevron-right"></i>
+                </a>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-bordered mb-0">
+                    <thead>
+                        <tr>
+                            <th class="heure-col">Heure</th>
+                            {% for jour in jours_semaine %}
+                            <th class="jour-col">
+                                {{ jour|date:'l'|capfirst }}<br>
+                                <small>{{ jour|date:'d/m' }}</small>
+                            </th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for creneau in creneaux_horaires %}
+                        <tr>
+                            <td class="heure-col">
+                                {{ creneau.0 }}<br>à<br>{{ creneau.1 }}
+                            </td>
+                            {% for jour_index in jours_semaine %}
+                            {% with jour_index=forloop.counter0 %}
+                            <td class="cours-cell">
+                                {% for item in emploi_par_jour_index|get_item:jour_index %}
+                                {% if item.heure_debut|time:'H:i' <= creneau.1 and item.heure_fin|time:'H:i' >= creneau.0 %}
+                                <div class="cours-item cours-color-{% cycle '1' '2' '3' '4' '5' '6' %}"
+                                     data-bs-toggle="tooltip" 
+                                     title="{{ item.cours.titre }} - {{ item.classe.nom }}">
+                                    <strong>{{ item.cours.titre|truncatewords:3 }}</strong><br>
+                                    <small>{{ item.heure_debut|time:'H:i' }}-{{ item.heure_fin|time:'H:i' }}</small><br>
+                                    <small>{{ item.classe.nom }}</small>
+                                </div>
+                                {% endif %}
+                                {% endfor %}
+                            </td>
+                            {% endwith %}
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Légende -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="fas fa-info-circle me-2"></i>Légende - Cours programmés</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for programmation in programmations_edt|slice:":6" %}
+                        <span class="badge p-2 badge-color-{% cycle '1' '2' '3' '4' '5' '6' %}">
+                            {{ programmation.cours.titre }} ({{ programmation.classe.nom }})
+                        </span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Le reste de votre code reste inchangé... -->
+    <!-- HIÉRARCHIE UNIVERSITAIRE -->
+    <h3 class="section-title">📋 Hiérarchie académique</h3>
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card dashboard-card p-3">
+                <h6 class="text-center">Universités par nombre d'annexes</h6>
+                <canvas id="chartUnivAnnexes"></canvas>
+            </div>
+        </div>
+        <div class="col-md-6 mb-4">
+            <div class="card dashboard-card p-3">
+                <h6 class="text-center">Annexes par université</h6>
+                <canvas id="chartAnnexesUniv"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card dashboard-card p-3">
+                <h6 class="text-center">Filieres par université</h6>
+                <canvas id="chartFilieresUniv"></canvas>
+            </div>
+        </div>
+        <div class="col-md-6 mb-4">
+            <div class="card dashboard-card p-3">
+                <h6 class="text-center">Classes par université</h6>
+                <canvas id="chartClassesUniv"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- RÉPARTITION DES ÉTUDIANTS -->
+    <h3 class="section-title">👥 Répartition des étudiants</h3>
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card dashboard-card p-3">
+                <h6 class="text-center">Étudiants par université</h6>
+                <canvas id="chartEtudiantsUniv"></canvas>
+            </div>
+        </div>
+        <div class="col-md-6 mb-4">
+            <div class="card dashboard-card p-3">
+                <h6 class="text-center">Étudiants par annexe</h6>
+                <canvas id="chartEtudiantsAnnexe"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card dashboard-card p-3">
+                <h6 class="text-center">Étudiants par filière</h6>
+                <canvas id="chartEtudiantsFiliere"></canvas>
+            </div>
+        </div>
+        <div class="col-md-6 mb-4">
+            <div class="card dashboard-card p-3">
+                <h6 class="text-center">Étudiants par classe</h6>
+                <canvas id="chartEtudiantsClasse"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- PERFORMANCES ACADÉMIQUES -->
+    <h3 class="section-title">📈 Performances académiques</h3>
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card dashboard-card p-3">
+                <h6 class="text-center">Moyennes par université</h6>
+                <canvas id="chartMoyennesUniv"></canvas>
+            </div>
+        </div>
+        <div class="col-md-6 mb-4">
+            <div class="card dashboard-card p-3">
+                <h6 class="text-center">Moyennes par filière</h6>
+                <canvas id="chartMoyennesFilieres"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card dashboard-card p-3">
+                <h6 class="text-center">Top étudiants par moyenne</h6>
+                <canvas id="chartTopEtudiantsMoyenne"></canvas>
+            </div>
+        </div>
+        <div class="col-md-6 mb-4">
+            <div class="card dashboard-card p-3">
+                <h6 class="text-center">Top 3 étudiants par filière</h6>
+                <canvas id="chartTopEtudiantsFiliere"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- PRÉSENCES -->
+    <h3 class="section-title">✅ Taux de présence</h3>
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card dashboard-card p-3">
+                <h6 class="text-center">Taux de présence par université (%)</h6>
+                <canvas id="chartPresenceUniv"></canvas>
+            </div>
+        </div>
+        <div class="col-md-6 mb-4">
+            <div class="card dashboard-card p-3">
+                <h6 class="text-center">Taux de présence par filière (%)</h6>
+                <canvas id="chartPresenceFiliere"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card dashboard-card p-3">
+                <h6 class="text-center">Présences par classe</h6>
+                <canvas id="chartPresencesClasse"></canvas>
+            </div>
+        </div>
+        <div class="col-md-6 mb-4">
+            <div class="card dashboard-card p-3">
+                <h6 class="text-center">Évolution des présences par mois</h6>
+                <canvas id="chartEvolutionPresences"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- PROJETS ET RÉCLAMATIONS -->
+    <h3 class="section-title">📋 Projets et réclamations</h3>
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card dashboard-card p-3">
+                <h6 class="text-center">Projets par université</h6>
+                <canvas id="chartProjetsUniv"></canvas>
+            </div>
+        </div>
+        <div class="col-md-6 mb-4">
+            <div class="card dashboard-card p-3">
+                <h6 class="text-center">Réclamations par statut</h6>
+                <canvas id="chartReclamations"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card dashboard-card p-3">
+                <h6 class="text-center">Top étudiants par réclamations</h6>
+                <canvas id="chartTopEtudiantsReclamations"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charger Chart.js AVANT notre script -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+
+    <!-- JSON Data -->
+    {{ labels1|json_script:"labels1" }} {{ data1|json_script:"data1" }}
+    {{ labels2|json_script:"labels2" }} {{ data2|json_script:"data2" }}
+    {{ labels3|json_script:"labels3" }} {{ data3|json_script:"data3" }}
+    {{ labels5|json_script:"labels5" }} {{ data5|json_script:"data5" }}
+    {{ labels6|json_script:"labels6" }} {{ data6|json_script:"data6" }}
+    {{ labels7|json_script:"labels7" }} {{ data7|json_script:"data7" }}
+    {{ labels8|json_script:"labels8" }} {{ data8|json_script:"data8" }}
+    {{ labels13|json_script:"labels13" }} {{ data13|json_script:"data13" }}
+    {{ labels14|json_script:"labels14" }} {{ data14|json_script:"data14" }}
+    {{ labels18|json_script:"labels18" }} {{ data18_en_cours|json_script:"data18_en_cours" }} {{ data18_termines|json_script:"data18_termines" }}
+    {{ labels19|json_script:"labels19" }} {{ data19|json_script:"data19" }}
+    {{ labels21|json_script:"labels21" }} {{ data21|json_script:"data21" }}
+    {{ labels22|json_script:"labels22" }} {{ data22|json_script:"data22" }}
+    {{ labels23|json_script:"labels23" }} {{ data23|json_script:"data23" }}
+    {{ labels24|json_script:"labels24" }} {{ data24|json_script:"data24" }}
+    {{ labels25|json_script:"labels25" }} {{ data25|json_script:"data25" }}
+    {{ labels26|json_script:"labels26" }} {{ data26|json_script:"data26" }}
+    {{ labels27|json_script:"labels27" }} {{ data27|json_script:"data27" }}
+    {{ labels28|json_script:"labels28" }} {{ data28|json_script:"data28" }}
+
+    <script>
+ // Votre script JavaScript complet ici
+const safe = id => JSON.parse(document.getElementById(id).textContent || "[]");
+
+// Fonction pour générer des couleurs dynamiquement
+function generateColors(count) {
+    const colors = [
+        '#4e73df', '#1cc88a', '#36b9cc', '#f6c23e', '#e74a3b', 
+        '#858796', '#f8f9fc', '#5a5c69', '#2e59d9', '#17a673',
+        '#2c9faf', '#dda20a', '#be2617', '#656776', '#e2e6f1'
+    ];
+    return colors.slice(0, count);
+}
+
+// Attendre que le DOM soit chargé
+document.addEventListener('DOMContentLoaded', function() {
+    // Mettre à jour la largeur de la barre de progression
+    const progressBar = document.querySelector('.progress-bar');
+    if (progressBar) {
+        const width = progressBar.getAttribute('aria-valuenow') + '%';
+        progressBar.style.width = width;
+    }
+    
+    // Tous vos graphiques Chart.js ici...
+    // 1. Universités par nombre d'annexes
+    new Chart(document.getElementById("chartUnivAnnexes"), {
+        type: "bar",
+        data: { 
+            labels: safe("labels21"), 
+            datasets: [{ 
+                data: safe("data21"), 
+                label: "Annexes", 
+                backgroundColor: generateColors(safe("labels21").length)
+            }] 
+        },
+        options: { 
+            responsive: true, 
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false }
+            }
+        }
+    });
+
+        // 2. Annexes par université
+        new Chart(document.getElementById("chartAnnexesUniv"), {
+            type: "doughnut",
+            data: { 
+                labels: safe("labels22"), 
+                datasets: [{ 
+                    data: safe("data22"), 
+                    backgroundColor: generateColors(safe("labels22").length)
+                }] 
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+
+        // 3. Filieres par université
+        new Chart(document.getElementById("chartFilieresUniv"), {
+            type: "bar",
+            data: { 
+                labels: safe("labels23"), 
+                datasets: [{ 
+                    data: safe("data23"), 
+                    label: "Filieres", 
+                    backgroundColor: generateColors(safe("labels23").length)
+                }] 
+            },
+            options: { 
+                responsive: true, 
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+
+        // 4. Classes par université
+        new Chart(document.getElementById("chartClassesUniv"), {
+            type: "bar",
+            data: { 
+                labels: safe("labels24"), 
+                datasets: [{ 
+                    data: safe("data24"), 
+                    label: "Classes", 
+                    backgroundColor: generateColors(safe("labels24").length)
+                }] 
+            },
+            options: { 
+                responsive: true, 
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+
+        // 5. Étudiants par université
+        new Chart(document.getElementById("chartEtudiantsUniv"), {
+            type: "bar",
+            data: { 
+                labels: safe("labels1"), 
+                datasets: [{ 
+                    data: safe("data1"), 
+                    label: "Étudiants", 
+                    backgroundColor: generateColors(safe("labels1").length)
+                }] 
+            },
+            options: { 
+                responsive: true, 
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+
+        // 6. Étudiants par annexe
+        new Chart(document.getElementById("chartEtudiantsAnnexe"), {
+            type: "bar",
+            data: { 
+                labels: safe("labels25"), 
+                datasets: [{ 
+                    data: safe("data25"), 
+                    label: "Étudiants", 
+                    backgroundColor: generateColors(safe("labels25").length)
+                }] 
+            },
+            options: { 
+                responsive: true, 
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+
+        // 7. Étudiants par filière
+        new Chart(document.getElementById("chartEtudiantsFiliere"), {
+            type: "bar",
+            data: { 
+                labels: safe("labels26"), 
+                datasets: [{ 
+                    data: safe("data26"), 
+                    label: "Étudiants", 
+                    backgroundColor: generateColors(safe("labels26").length)
+                }] 
+            },
+            options: { 
+                responsive: true, 
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+
+        // 8. Étudiants par classe
+        new Chart(document.getElementById("chartEtudiantsClasse"), {
+            type: "bar",
+            data: { 
+                labels: safe("labels3"), 
+                datasets: [{ 
+                    data: safe("data3"), 
+                    label: "Étudiants", 
+                    backgroundColor: generateColors(safe("labels3").length)
+                }] 
+            },
+            options: { 
+                responsive: true, 
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+
+        // 9. Moyennes par université
+        new Chart(document.getElementById("chartMoyennesUniv"), {
+            type: "bar",
+            data: { 
+                labels: safe("labels27"), 
+                datasets: [{ 
+                    data: safe("data27"), 
+                    label: "Moyenne", 
+                    backgroundColor: generateColors(safe("labels27").length)
+                }] 
+            },
+            options: { 
+                responsive: true, 
+                maintainAspectRatio: false,
+                scales: { 
+                    y: { 
+                        suggestedMin: 0, 
+                        suggestedMax: 20 
+                    } 
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+
+        // 10. Moyennes par filière
+        new Chart(document.getElementById("chartMoyennesFilieres"), {
+            type: "bar",
+            data: { 
+                labels: safe("labels2"), 
+                datasets: [{ 
+                    data: safe("data2"), 
+                    label: "Moyenne", 
+                    backgroundColor: generateColors(safe("labels2").length)
+                }] 
+            },
+            options: { 
+                responsive: true, 
+                maintainAspectRatio: false, 
+                scales: { 
+                    y: { 
+                        suggestedMin: 0, 
+                        suggestedMax: 20 
+                    } 
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+
+        // 11. Top étudiants par moyenne
+        new Chart(document.getElementById("chartTopEtudiantsMoyenne"), {
+            type: "bar",
+            data: { 
+                labels: safe("labels7"), 
+                datasets: [{ 
+                    data: safe("data7"), 
+                    label: "Moyenne", 
+                    backgroundColor: generateColors(safe("labels7").length)
+                }] 
+            },
+            options: { 
+                responsive: true, 
+                maintainAspectRatio: false, 
+                indexAxis: 'y', 
+                scales: { 
+                    x: { 
+                        suggestedMin: 0, 
+                        suggestedMax: 20 
+                    } 
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+
+        // 12. Top 3 étudiants par filière
+        new Chart(document.getElementById("chartTopEtudiantsFiliere"), {
+            type: "bar",
+            data: { 
+                labels: safe("labels19"), 
+                datasets: [{ 
+                    data: safe("data19"), 
+                    label: "Moyenne", 
+                    backgroundColor: function(context) {
+                        const colors = generateColors(5);
+                        const index = context.dataIndex % colors.length;
+                        return colors[index];
+                    }
+                }] 
+            },
+            options: { 
+                responsive: true, 
+                maintainAspectRatio: false,
+                indexAxis: 'y',
+                scales: { 
+                    x: { 
+                        suggestedMin: 0, 
+                        suggestedMax: 20,
+                        title: { display: true, text: 'Moyenne' }
+                    } 
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return `Moyenne: ${context.parsed.x}/20`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // 13. Taux de présence par université
+        new Chart(document.getElementById("chartPresenceUniv"), {
+            type: "bar",
+            data: { 
+                labels: safe("labels13"), 
+                datasets: [{ 
+                    data: safe("data13"), 
+                    label: "Taux de présence (%)", 
+                    backgroundColor: generateColors(safe("labels13").length)
+                }] 
+            },
+            options: { 
+                responsive: true, 
+                maintainAspectRatio: false,
+                scales: { 
+                    y: { 
+                        suggestedMin: 0, 
+                        suggestedMax: 100,
+                        ticks: {
+                            callback: function(value) {
+                                return value + '%';
+                            }
+                        }
+                    } 
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+
+        // 14. Taux de présence par filière
+        new Chart(document.getElementById("chartPresenceFiliere"), {
+            type: "bar",
+            data: { 
+                labels: safe("labels28"), 
+                datasets: [{ 
+                    data: safe("data28"), 
+                    label: "Taux de présence (%)", 
+                    backgroundColor: generateColors(safe("labels28").length)
+                }] 
+            },
+            options: { 
+                responsive: true, 
+                maintainAspectRatio: false,
+                scales: { 
+                    y: { 
+                        suggestedMin: 0, 
+                        suggestedMax: 100,
+                        ticks: {
+                            callback: function(value) {
+                                return value + '%';
+                            }
+                        }
+                    } 
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+
+        // 15. Présences par classe
+        new Chart(document.getElementById("chartPresencesClasse"), {
+            type: "bar",
+            data: { 
+                labels: safe("labels6"), 
+                datasets: [{ 
+                    data: safe("data6"), 
+                    label: "Présences", 
+                    backgroundColor: generateColors(safe("labels6").length)
+                }] 
+            },
+            options: { 
+                responsive: true, 
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+
+        // 16. Évolution des présences par mois
+        new Chart(document.getElementById("chartEvolutionPresences"), {
+            type: "line",
+            data: { 
+                labels: safe("labels14"), 
+                datasets: [{ 
+                    data: safe("data14"), 
+                    label: "Présences", 
+                    borderColor: "rgba(78, 115, 223, 1)",
+                    backgroundColor: "rgba(78, 115, 223, 0.2)",
+                    fill: true,
+                    tension: 0.3
+                }] 
+            },
+            options: { 
+                responsive: true, 
+                maintainAspectRatio: false
+            }
+        });
+
+        // 17. Projets par université
+        new Chart(document.getElementById("chartProjetsUniv"), {
+            type: "bar",
+            data: { 
+                labels: safe("labels18"), 
+                datasets: [
+                    { 
+                        data: safe("data18_en_cours"), 
+                        label: "Projets en cours", 
+                        backgroundColor: "rgba(46, 204, 113, 0.6)" 
+                    },
+                    { 
+                        data: safe("data18_termines"), 
+                        label: "Projets terminés", 
+                        backgroundColor: "rgba(241, 196, 15, 0.6)" 
+                    }
+                ] 
+            },
+            options: { 
+                responsive: true, 
+                maintainAspectRatio: false,
+                scales: {
+                    x: { stacked: true },
+                    y: { stacked: true }
+                }
+            }
+        });
+
+        // 18. Réclamations par statut
+        new Chart(document.getElementById("chartReclamations"), {
+            type: "pie",
+            data: { 
+                labels: safe("labels5"), 
+                datasets: [{ 
+                    data: safe("data5"), 
+                    backgroundColor: generateColors(safe("labels5").length)
+                }] 
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+
+        // 19. Top étudiants par réclamations
+        new Chart(document.getElementById("chartTopEtudiantsReclamations"), {
+            type: "bar",
+            data: { 
+                labels: safe("labels8"), 
+                datasets: [{ 
+                    data: safe("data8"), 
+                    label: "Réclamations", 
+                    backgroundColor: generateColors(safe("labels8").length)
+                }] 
+            },
+            options: { 
+                responsive: true, 
+                maintainAspectRatio: false, 
+                indexAxis: 'y',
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+
+        // 20. Réclamations par type
+        if (document.getElementById("chartReclamationsType")) {
+            new Chart(document.getElementById("chartReclamationsType"), {
+                type: "doughnut",
+                data: { 
+                    labels: safe("labels10"), 
+                    datasets: [{ 
+                        data: safe("data10"), 
+                        backgroundColor: generateColors(safe("labels10").length)
+                    }] 
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        }
+    });
+</script>
+</div>
+{% endblock %}

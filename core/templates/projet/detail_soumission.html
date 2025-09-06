@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Détails de la soumission - {{ soumission.projet.titre }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2><i class="fas fa-info-circle me-2"></i>Détails de la soumission</h2>
+                <a href="{% url 'noter_projets' soumission.projet.id %}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left me-1"></i> Retour
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow">
+        <div class="card-header bg-light py-3">
+            <h5 class="mb-0"><i class="fas fa-file-alt me-2"></i>Informations sur la soumission</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <p><strong>Projet :</strong> {{ soumission.projet.titre }}</p>
+                    <p><strong>Type de projet :</strong> {{ soumission.projet.get_type_projet_display }}</p>
+                    {% if soumission.sujet %}
+                    <p><strong>Sujet :</strong> {{ soumission.sujet.titre }}</p>
+                    {% endif %}
+                </div>
+                <div class="col-md-6">
+                    <p><strong>Date de soumission :</strong> {{ soumission.date_soumission|date:"d/m/Y H:i" }}</p>
+                    <p><strong>Note :</strong> 
+                        {% if soumission.note %}
+                        <span class="badge bg-success">{{ soumission.note }}/20</span>
+                        {% else %}
+                        <span class="badge bg-secondary">Non notée</span>
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+            
+            {% if soumission.groupe %}
+            <div class="mt-4">
+                <h5>Informations du groupe</h5>
+                <p><strong>Groupe :</strong> {{ soumission.groupe.nom }}</p>
+                <p><strong>Membres du groupe :</strong></p>
+                <ul>
+                    {% for etudiant in soumission.groupe.etudiants.all %}
+                    <li>{{ etudiant.user.get_full_name }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+            
+            {% if soumission.etudiant %}
+            <div class="mt-4">
+                <h5>Informations de l'étudiant</h5>
+                <p><strong>Étudiant :</strong> {{ soumission.etudiant.user.get_full_name }}</p>
+            </div>
+            {% endif %}
+            
+            {% if soumission.commentaires %}
+            <div class="mt-4">
+                <h5>Commentaires</h5>
+                <div class="alert alert-info">
+                    {{ soumission.commentaires }}
+                </div>
+            </div>
+            {% endif %}
+            
+            {% if soumission.fichier_projet %}
+            <div class="mt-4">
+                <h5>Fichier soumis</h5>
+                <a href="{{ soumission.fichier_projet.url }}" class="btn btn-primary" target="_blank">
+                    <i class="fas fa-download me-1"></i> Télécharger le fichier
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

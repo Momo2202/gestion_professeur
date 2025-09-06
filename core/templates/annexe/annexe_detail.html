@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2><i class="fas fa-info-circle me-2"></i>Détails de l'Annexe</h2>
+                <a href="{% url 'annexe_list' %}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left me-1"></i> Retour à la liste
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6">
+            <div class="card shadow">
+                <div class="card-header bg-info text-white py-3">
+                    <h4 class="mb-0">
+                        <i class="fas fa-building me-2"></i>{{ annexe.nom }}
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5 class="text-primary"><i class="fas fa-signature me-2"></i>Nom</h5>
+                            <p class="fs-5">{{ annexe.nom }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h5 class="text-primary"><i class="fas fa-map-marker-alt me-2"></i>Statut</h5>
+                            <p>
+                                {% if annexe.active %}
+                                <span class="badge bg-success fs-6">Active</span>
+                                {% else %}
+                                <span class="badge bg-secondary fs-6">Inactive</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="row mt-4">
+                        <div class="col-md-6">
+                            <h5 class="text-primary"><i class="fas fa-map-marked-alt me-2"></i>Localisation</h5>
+                            <p class="fs-6">{{ annexe.localisation|default:"Non spécifiée" }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h5 class="text-primary"><i class="fas fa-university me-2"></i>Université</h5>
+                            <p class="fs-6">{{ annexe.universite.nom }}</p>
+                        </div>
+                    </div>
+
+                    <div class="row mt-4">
+                        <div class="col-md-6">
+                            <h5 class="text-primary"><i class="fas fa-calendar-plus me-2"></i>Date de création</h5>
+                            <p class="fs-6">{{ annexe.date_creation|date:"d/m/Y H:i" }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h5 class="text-primary"><i class="fas fa-calendar-check me-2"></i>Dernière modification</h5>
+                            <p class="fs-6">{{ annexe.date_modification|date:"d/m/Y H:i" }}</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-light">
+                    <div class="d-flex justify-content-between">
+                        <div class="btn-group">
+                            <a href="{% url 'annexe_update' annexe.id %}" class="btn btn-warning me-2" 
+                               data-bs-toggle="tooltip" title="Modifier cette annexe">
+                                <i class="fas fa-edit me-1"></i> Modifier
+                            </a>
+                            {% if annexe.active %}
+                            <form action="{% url 'annexe_delete' annexe.id %}" method="post" class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-danger" 
+                                        onclick="return confirm('Êtes-vous sûr de vouloir désactiver cette annexe ?')"
+                                        data-bs-toggle="tooltip" title="Désactiver cette annexe">
+                                    <i class="fas fa-archive me-1"></i> Désactiver
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                        <a href="{% url 'annexe_list' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-list me-1"></i> Liste complète
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Activation des tooltips
+    $(document).ready(function(){
+        $('[data-bs-toggle="tooltip"]').tooltip();
+    });
+</script>
+{% endblock %}

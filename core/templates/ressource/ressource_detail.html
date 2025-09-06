@@ -1,0 +1,179 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2><i class="fas fa-info-circle me-2"></i>Détails de la Ressource</h2>
+                
+            </div>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6">
+            <div class="card shadow">
+                <div class="card-header bg-info text-white py-3">
+                    <h4 class="mb-0">
+                        <i class="fas 
+                            {% if ressource.type_fichier == 'PDF' %}fa-file-pdf
+                            {% elif ressource.type_fichier == 'VIDEO' %}fa-video
+                            {% elif ressource.type_fichier == 'DOC' %}fa-file-word
+                            {% elif ressource.type_fichier == 'LINK' %}fa-link
+                            {% else %}fa-file{% endif %} me-2"></i>
+                        {{ ressource.titre }}
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-4">
+                        <div class="col-12 text-center">
+                            {% if ressource.fichier %}
+                            <i class="fas 
+                                {% if ressource.type_fichier == 'PDF' %}fa-file-pdf fa-4x text-danger
+                                {% elif ressource.type_fichier == 'VIDEO' %}fa-video fa-4x text-primary
+                                {% elif ressource.type_fichier == 'DOC' %}fa-file-word fa-4x text-info
+                                {% else %}fa-file fa-4x text-secondary{% endif %} mb-3"></i>
+                            {% else %}
+                            <i class="fas fa-link fa-4x text-success mb-3"></i>
+                            {% endif %}
+                            
+                            <div class="d-flex justify-content-center gap-2 mb-3">
+                                <span class="badge bg-{% if ressource.type_fichier == 'PDF' %}danger
+                                    {% elif ressource.type_fichier == 'VIDEO' %}primary
+                                    {% elif ressource.type_fichier == 'DOC' %}info
+                                    {% elif ressource.type_fichier == 'LINK' %}success
+                                    {% else %}secondary{% endif %} fs-6">
+                                    {{ ressource.get_type_fichier_display }}
+                                </span>
+                                <span class="badge bg-{% if ressource.active %}success{% else %}secondary{% endif %} fs-6">
+                                    {% if ressource.active %}Active{% else %}Inactive{% endif %}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5 class="text-primary"><i class="fas fa-signature me-2"></i>Titre</h5>
+                            <p class="fs-6">{{ ressource.titre }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h5 class="text-primary"><i class="fas fa-tag me-2"></i>Type</h5>
+                            <p class="fs-6">{{ ressource.get_type_fichier_display }}</p>
+                        </div>
+                    </div>
+
+                    {% if ressource.description %}
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <h5 class="text-primary"><i class="fas fa-align-left me-2"></i>Description</h5>
+                            <p class="fs-6">{{ ressource.description }}</p>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="row mt-4">
+                        <div class="col-md-6">
+                            <h5 class="text-primary"><i class="fas fa-book me-2"></i>Cours</h5>
+                            <p class="fs-6">{{ ressource.programmation.cours.titre }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h5 class="text-primary"><i class="fas fa-graduation-cap me-2"></i>Classe</h5>
+                            <p class="fs-6">{{ ressource.programmation.classe.nom }}</p>
+                        </div>
+                    </div>
+
+                    <div class="row mt-4">
+                        <div class="col-md-6">
+                            <h5 class="text-primary"><i class="fas fa-university me-2"></i>Université</h5>
+                            <p class="fs-6">{{ ressource.programmation.classe.filiere.annexe.universite.nom }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h5 class="text-primary"><i class="fas fa-building me-2"></i>Annexe</h5>
+                            <p class="fs-6">{{ ressource.programmation.classe.filiere.annexe.nom }}</p>
+                        </div>
+                    </div>
+
+                    {% if ressource.fichier %}
+                    <div class="row mt-4">
+                        <div class="col-md-6">
+                            <h5 class="text-primary"><i class="fas fa-file me-2"></i>Fichier</h5>
+                            <p class="fs-6">{{ ressource.get_file_name }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h5 class="text-primary"><i class="fas fa-weight me-2"></i>Taille</h5>
+                            <p class="fs-6">{{ ressource.get_file_size }}</p>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if ressource.url %}
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <h5 class="text-primary"><i class="fas fa-link me-2"></i>URL</h5>
+                            <p class="fs-6">
+                                <a href="{{ ressource.url }}" target="_blank" class="text-break">
+                                    {{ ressource.url }}
+                                </a>
+                            </p>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="row mt-4">
+                        <div class="col-md-6">
+                            <h5 class="text-primary"><i class="fas fa-calendar-plus me-2"></i>Date de création</h5>
+                            <p class="fs-6">{{ ressource.date_creation|date:"d/m/Y H:i" }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h5 class="text-primary"><i class="fas fa-calendar-check me-2"></i>Dernière modification</h5>
+                            <p class="fs-6">{{ ressource.date_modification|date:"d/m/Y H:i" }}</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-light">
+                    <div class="d-flex justify-content-between">
+                        <div class="btn-group">
+                            {% if ressource.fichier or ressource.url %}
+                            <a href="{% if ressource.fichier %}{{ ressource.fichier.url }}{% else %}{{ ressource.url }}{% endif %}" 
+                               target="_blank" class="btn btn-success me-2"
+                               data-bs-toggle="tooltip" title="Télécharger la ressource">
+                                <i class="fas fa-download me-1"></i> Télécharger
+                            </a>
+                            {% endif %}
+                            
+                            {% if user.role == "PROFESSEUR" %}
+                            <a href="{% url 'ressource_update' ressource.id %}" class="btn btn-warning me-2"
+                               data-bs-toggle="tooltip" title="Modifier cette ressource">
+                                <i class="fas fa-edit me-1"></i> Modifier
+                            </a>
+                            
+                            {% if ressource.active %}
+                            <form action="{% url 'ressource_delete' ressource.id %}" method="post" class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-danger" 
+                                        onclick="return confirm('Êtes-vous sûr de vouloir désactiver cette ressource ?')"
+                                        data-bs-toggle="tooltip" title="Désactiver cette ressource">
+                                    <i class="fas fa-archive me-1"></i> Désactiver
+                                </button>
+                            </form>
+                            {% endif %}
+                            {% endif %}
+                        </div>
+                         
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Activation des tooltips
+    $(document).ready(function(){
+        $('[data-bs-toggle="tooltip"]').tooltip();
+    });
+</script>
+{% endblock %}

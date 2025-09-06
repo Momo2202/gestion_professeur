@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white py-3">
+                    <h4 class="mb-0">
+                        <i class="fas {% if classe %}fa-edit{% else %}fa-plus-circle{% endif %} me-2"></i>
+                        {% if classe %}Modifier{% else %}Créer{% endif %} une Classe
+                    </h4>
+                </div>
+                <div class="card-body p-4">
+                    {% if messages %}
+                    {% for message in messages %}
+                    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                    {% endfor %}
+                    {% endif %}
+
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label for="nom" class="form-label fw-bold">Nom de la classe <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control form-control-lg" id="nom" name="nom" 
+                                   value="{{ classe.nom|default:'' }}" required
+                                   placeholder="Entrez le nom de la classe">
+                            <div class="form-text">Le nom doit être unique dans la même filière et année académique.</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="filiere" class="form-label fw-bold">Filière <span class="text-danger">*</span></label>
+                            <select class="form-select form-select-lg" id="filiere" name="filiere" required>
+                                <option value="">Sélectionner une filière</option>
+                                {% for filiere in filieres %}
+                                <option value="{{ filiere.id }}" 
+                                        {% if classe.filiere.id == filiere.id %}selected{% endif %}>
+                                    {{ filiere.nom }} - {{ filiere.annexe.nom }} - {{ filiere.annexe.universite.nom }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="annee" class="form-label fw-bold">Année académique <span class="text-danger">*</span></label>
+                            <select class="form-select form-select-lg" id="annee" name="annee" required>
+                                <option value="">Sélectionner une année académique</option>
+                                {% for annee in annees %}
+                                <option value="{{ annee.id }}" 
+                                        {% if classe.annee.id == annee.id %}selected{% endif %}>
+                                    {{ annee.libelle }} - {{ annee.annexe.nom }} - {{ annee.annexe.universite.nom }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                            <a href="{% url 'classe_list' %}" class="btn btn-secondary me-md-2 px-4">
+                                <i class="fas fa-times me-1"></i> Annuler
+                            </a>
+                            <button type="submit" class="btn btn-primary px-4">
+                                <i class="fas fa-save me-1"></i> {% if classe %}Modifier{% else %}Créer{% endif %}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

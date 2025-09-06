@@ -1,0 +1,176 @@
+<!-- mes_notes.html -->
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2><i class="fas fa-graduation-cap me-2"></i>Mes Notes</h2>
+                <a href="{% url 'mes_reclamations' %}" class="btn btn-warning">
+                    <i class="fas fa-exclamation-circle me-1"></i> Mes Réclamations
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow mb-4">
+        <div class="card-header bg-light">
+            <h5 class="mb-0"><i class="fas fa-user-graduate me-2"></i>Informations de l'étudiant</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <p><strong>Étudiant:</strong> {{ etudiant.prenom }} {{ etudiant.nom }}</p>
+                </div>
+                <div class="col-md-6">
+                    <p><strong>Classe:</strong> {{ etudiant.classe.nom }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if notes_par_cours %}
+        {% for cours_data in notes_par_cours %}
+        <div class="card shadow mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-book me-2"></i>{{ cours_data.cours.cours.titre }}</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Type de note</th>
+                                <th class="text-center">Valeur</th>
+                                <th class="text-center">Sur</th>
+                                <th class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Notes régulières -->
+                            {% for type_note, valeur in cours_data.notes.items %}
+                                {% if type_note not in "NOTE_CLASSE NOTE_EXAMEN MOYENNE_GENERALE STATUT" and valeur %}
+                                <tr>
+                                    <td>{{ type_note }}</td>
+                                    <td class="text-center">{{ valeur }}</td>
+                                    <td class="text-center">20</td>
+                                    <td class="text-center">
+                                        <!-- Trouver la note correspondante -->
+                                        {% for note_obj in notes %}
+                                            {% if note_obj.type_note == type_note and note_obj.cours == cours_data.cours %}
+                                            <a href="{% url 'faire_reclamation' note_obj.id %}" 
+                                               class="btn btn-sm btn-warning" 
+                                               title="Faire une réclamation pour cette note">
+                                               <i class="fas fa-exclamation-circle me-1"></i> Réclamer
+                                            </a>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </td>
+                                </tr>
+                                {% endif %}
+                            {% endfor %}
+                            
+                            <!-- Note de classe -->
+                            {% if cours_data.notes.NOTE_CLASSE %}
+                            <tr class="table-info">
+                                <td class="fw-bold">Note de classe</td>
+                                <td class="text-center fw-bold">{{ cours_data.notes.NOTE_CLASSE }}</td>
+                                <td class="text-center">20</td>
+                                <td class="text-center">
+                                    <!-- Trouver la note de classe correspondante -->
+                                    {% for note_obj in notes %}
+                                        {% if note_obj.type_note == "NOTE_CLASSE" and note_obj.cours == cours_data.cours %}
+                                        <a href="{% url 'faire_reclamation' note_obj.id %}" 
+                                           class="btn btn-sm btn-warning" 
+                                           title="Faire une réclamation pour la note de classe">
+                                           <i class="fas fa-exclamation-circle me-1"></i> Réclamer
+                                        </a>
+                                        {% endif %}
+                                    {% endfor %}
+                                </td>
+                            </tr>
+                            {% endif %}
+
+                            <!-- Note d'examen -->
+                            {% if cours_data.notes.NOTE_EXAMEN %}
+                            <tr class="table-info">
+                                <td class="fw-bold">Note d'examen</td>
+                                <td class="text-center fw-bold">{{ cours_data.notes.NOTE_EXAMEN }}</td>
+                                <td class="text-center">20</td>
+                                <td class="text-center">
+                                    <!-- Trouver la note d'examen correspondante -->
+                                    {% for note_obj in notes %}
+                                        {% if note_obj.type_note == "NOTE_EXAMEN" and note_obj.cours == cours_data.cours %}
+                                        <a href="{% url 'faire_reclamation' note_obj.id %}" 
+                                           class="btn btn-sm btn-warning" 
+                                           title="Faire une réclamation pour la note d'examen">
+                                           <i class="fas fa-exclamation-circle me-1"></i> Réclamer
+                                        </a>
+                                        {% endif %}
+                                    {% endfor %}
+                                </td>
+                            </tr>
+                            {% endif %}
+
+                            <!-- Moyenne générale -->
+                            {% if cours_data.notes.MOYENNE_GENERALE %}
+                            <tr class="{% if cours_data.notes.MOYENNE_GENERALE >= 10 %}table-success{% else %}table-danger{% endif %}">
+                                <td class="fw-bold">Moyenne générale</td>
+                                <td class="text-center fw-bold">{{ cours_data.notes.MOYENNE_GENERALE }}</td>
+                                <td class="text-center">20</td>
+                                <td class="text-center">
+                                    <!-- Trouver la moyenne générale correspondante -->
+                                    {% for note_obj in notes %}
+                                        {% if note_obj.type_note == "MOYENNE_GENERALE" and note_obj.cours == cours_data.cours %}
+                                        <a href="{% url 'faire_reclamation' note_obj.id %}" 
+                                           class="btn btn-sm btn-warning" 
+                                           title="Faire une réclamation pour la moyenne générale">
+                                           <i class="fas fa-exclamation-circle me-1"></i> Réclamer
+                                        </a>
+                                        {% endif %}
+                                    {% endfor %}
+                                </td>
+                            </tr>
+                            {% endif %}
+
+                            <!-- Statut -->
+                            {% if cours_data.notes.STATUT or cours_data.notes.MOYENNE_GENERALE %}
+                            <tr class="{% if cours_data.notes.STATUT == 1 or cours_data.notes.STATUT == '1' or cours_data.notes.MOYENNE_GENERALE >= 10 %}table-success{% else %}table-danger{% endif %}">
+                                <td class="fw-bold">Statut</td>
+                                <td class="text-center fw-bold" colspan="3">
+                                    {% if cours_data.notes.STATUT == 1 or cours_data.notes.STATUT == '1' or cours_data.notes.MOYENNE_GENERALE >= 10 %}
+                                        ✅ Validé
+                                    {% else %}
+                                        ❌ Ajourné
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Résumé du cours -->
+                {% if cours_data.notes.MOYENNE_GENERALE %}
+                <div class="alert {% if cours_data.notes.MOYENNE_GENERALE >= 10 %}alert-success{% else %}alert-danger{% endif %} mt-3 text-center">
+                    {% if cours_data.notes.MOYENNE_GENERALE >= 10 %}
+                        🎉 Félicitations ! Vous avez validé ce cours avec {{ cours_data.notes.MOYENNE_GENERALE }}/20
+                    {% else %}
+                        📚 Moyenne : {{ cours_data.notes.MOYENNE_GENERALE }}/20 - Continuez vos efforts !
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+    <div class="card shadow">
+        <div class="card-body text-center py-5">
+            <i class="fas fa-info-circle fa-3x text-muted mb-3"></i>
+            <h3>Aucune note disponible</h3>
+            <p class="text-muted">Vous n'avez pas encore de notes enregistrées.</p>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,187 @@
+<!-- templates/projet/liste_projets.html -->
+{% extends "base.html" %}
+{% load static %}
+{% load custom_filters %}
+{% block title %}Projets - {{ cours.cours.titre }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2><i class="fas fa-folder me-2"></i>Projets - {{ cours.cours.titre }}</h2>
+                {% if user_role == "PROFESSEUR" or user_role == "ADMIN" %}
+                <a href="{% url 'creer_projet' cours.id %}" class="btn btn-primary">
+                    <i class="fas fa-plus me-1"></i> Nouveau Projet
+                </a>
+                {% endif %}
+            </div>
+            <p class="text-muted mb-0">Classe: {{ cours.classe.nom }} | Filière: {{ cours.classe.filiere.nom }}</p>
+        </div>
+    </div>
+
+    <div class="card shadow">
+        <div class="card-header bg-light py-3">
+            <h5 class="mb-0"><i class="fas fa-list me-2"></i>Liste des Projets</h5>
+        </div>
+        <div class="card-body">
+            {% if messages %}
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% endfor %}
+            {% endif %}
+
+            {% if projets %}
+            <div class="table-responsive">
+                <table id="projetsTable" class="table table-striped table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Projet</th>
+                            <th>Type</th>
+                            <th>Date limite</th>
+                            <th>Statut</th>
+                            {% if user_role == "PROFESSEUR" or user_role == "ADMIN" %}
+                            <th>Soumissions</th>
+                            <th>Actions</th>
+                            {% else %}
+                            <th>Votre statut</th>
+                            <th>Soumettre</th>
+                            {% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for projet in projets %}
+                        <tr>
+                            <td>
+                                <strong>{{ projet.titre }}</strong>
+                                {% if user_role == "PROFESSEUR" or user_role == "ADMIN" %}
+                                <br>
+                                <small class="text-muted">
+                                    {{ projet.etudiants_avec_sujet }}/{{ projet.etudiants_total }} étudiants avec sujet
+                                </small>
+                                {% endif %}
+                            </td>
+                            <td>{{ projet.get_type_projet_display }}</td>
+                            <td>{{ projet.date_limite|date:"d/m/Y H:i" }}</td>
+                            <td>
+                                {% if projet.est_en_cours %}
+                                    <span class="badge bg-success">En cours</span>
+                                {% else %}
+                                    <span class="badge bg-danger">Terminé</span>
+                                {% endif %}
+                            </td>
+                            
+                            {% if user_role == "PROFESSEUR" or user_role == "ADMIN" %}
+                            <!-- VUE PROFESSEUR -->
+                            <td>
+                                <span class="badge bg-info">{{ projet.soumissions.count }} soumission(s)</span>
+                            </td>
+                            <td>
+                                <div class="btn-group">
+                                    <a href="{% url 'noter_projets' projet.id %}" class="btn btn-sm btn-success">
+                                        <i class="fas fa-graduation-cap"></i> Noter
+                                    </a>
+                                   {% if projet.type_projet|startswith:'GROUPE' %}
+                                    <a href="{% url 'gerer_groupes' projet.id %}" class="btn btn-sm btn-info">
+                                        <i class="fas fa-users"></i> Groupes
+                                    </a>
+                                    {% endif %}
+                                    {% if projet.peut_avoir_sujets_differents %}
+                                    <a href="{% url 'gerer_sujets' projet.id %}" class="btn btn-sm btn-warning">
+                                        <i class="fas fa-tasks"></i> Sujets
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            {% else %}
+                            <!-- VUE ÉTUDIANT -->
+                            <td>
+                                {% if projet.deja_soumis %}
+                                    <span class="badge bg-success">Soumis</span>
+                                {% else %}
+                                    <span class="badge bg-warning">À soumettre</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                            {% if projet.est_en_cours %}
+                                {% if projet.type_projet == 'GROUPE_DIFFERENT' or projet.type_projet == 'GROUPE' %}
+                                    {% with groupe=groupes_etudiant|get_item:projet.id %}
+                                        {% if groupe %}
+                                            {% if projet.type_projet == 'GROUPE_DIFFERENT' %}
+                                                {% if groupe.sujet %}
+                                                    <a href="{% url 'soumettre_projet' projet.id %}" class="btn btn-sm btn-primary">
+                                                        <i class="fas fa-upload"></i> Soumettre
+                                                    </a>
+                                                {% else %}
+                                                    <span class="text-danger">Sujet non assigné</span>
+                                                {% endif %}
+                                            {% else %}
+                                                <!-- GROUPE avec sujet commun -->
+                                                <a href="{% url 'soumettre_projet' projet.id %}" class="btn btn-sm btn-primary">
+                                                    <i class="fas fa-upload"></i> Soumettre
+                                                </a>
+                                            {% endif %}
+                                        {% else %}
+                                            <span class="text-danger">Pas de groupe</span>
+                                        {% endif %}
+                                    {% endwith %}
+                                {% else %}
+                                    <!-- Projet individuel -->
+                                    {% if projet.type_projet == 'INDIVIDUEL' %}
+                                        {% with sujet_assigné=groupes_etudiant|get_item:projet.id %}
+                                            {% if sujet_assigné %}
+                                                <a href="{% url 'soumettre_projet' projet.id %}" class="btn btn-sm btn-primary">
+                                                    <i class="fas fa-upload"></i> Soumettre
+                                                </a>
+                                            {% else %}
+                                                <span class="text-danger">Sujet non assigné</span>
+                                            {% endif %}
+                                        {% endwith %}
+                                    {% else %}
+                                        <!-- INDIVIDUEL_COMMUN -->
+                                        <a href="{% url 'soumettre_projet' projet.id %}" class="btn btn-sm btn-primary">
+                                            <i class="fas fa-upload"></i> Soumettre
+                                        </a>
+                                    {% endif %}
+                                {% endif %}
+                            {% else %}
+                                <span class="text-muted">Terminé</span>
+                            {% endif %}
+                            </td>
+                            {% endif %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="alert alert-info text-center py-4">
+                <i class="fas fa-folder-open fa-2x mb-3"></i>
+                <h5>Aucun projet pour ce cours</h5>
+                {% if user_role == "PROFESSEUR" or user_role == "ADMIN" %}
+                <a href="{% url 'creer_projet' cours.id %}" class="btn btn-primary mt-2">
+                    <i class="fas fa-plus me-1"></i> Créer le premier projet
+                </a>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+    $(document).ready(function() {
+        $('#projetsTable').DataTable({
+            language: {
+                url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/fr-FR.json'
+            },
+            columnDefs: [
+                { orderable: false, targets: [4,5] }
+            ]
+        });
+    });
+</script>
+{% endblock %}

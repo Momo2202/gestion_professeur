@@ -1,0 +1,268 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2><i class="fas fa-university me-2"></i>Gestion des Universités</h2>
+                <a href="{% url 'universite_create' %}" class="btn btn-primary">
+                    <i class="fas fa-plus me-1"></i> Nouvelle Université
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cartes de statistiques -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card bg-primary text-white shadow">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h5 class="card-title">Total Universités</h5>
+                            <h2 class="mb-0">{{ total_universites }}</h2>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-university fa-3x opacity-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow">
+        <div class="card-header bg-light py-3">
+            <h5 class="mb-0"><i class="fas fa-list me-2"></i>Liste des Universités Actives</h5>
+        </div>
+        <div class="card-body">
+            {% if universites %}
+            <div class="table-responsive">
+                <table id="universitesTable" class="table table-striped table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Nom</th>
+                            <th>Adresse</th>
+                            <th>Statut</th>
+                            <th class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for universite in universites %}
+                        <tr>
+                            <td>
+                                <a href="{% url 'universite_detail' universite.id %}" class="text-decoration-none text-primary">
+                                    <i class="fas fa-eye me-1"></i>{{ universite.nom }}
+                                </a>
+                            </td>
+                            <td>{{ universite.adresse }}</td>
+                            <td>
+                                {% if universite.active %}
+                                <span class="badge bg-success">Active</span>
+                                {% else %}
+                                <span class="badge bg-secondary">Inactive</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                <div class="btn-group" role="group">
+                                    <a href="{% url 'universite_detail' universite.id %}" class="btn btn-sm btn-info mx-1"
+                                       data-bs-toggle="tooltip" title="Voir les détails">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    <a href="{% url 'universite_update' universite.id %}" class="btn btn-sm btn-warning mx-1"
+                                       data-bs-toggle="tooltip" title="Modifier cette université">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <form action="{% url 'universite_delete' universite.id %}" method="post" class="d-inline mx-1">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-danger" 
+                                                onclick="return confirm('Êtes-vous sûr de vouloir désactiver cette université ?')"
+                                                data-bs-toggle="tooltip" title="Désactiver cette université">
+                                            <i class="fas fa-archive"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="alert alert-info text-center py-4">
+                <i class="fas fa-university fa-2x text-muted mb-2"></i>
+                <p class="text-muted">Aucune université active trouvée.</p>
+            </div>
+            {% endif %}
+        </div>
+        <div class="card-footer bg-light">
+            <a href="{% url 'universite_archives' %}" class="btn btn-secondary">
+                <i class="fas fa-archive me-1"></i> Voir les archives
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- DataTables avec export -->
+<link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+<link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/buttons/2.4.1/css/buttons.bootstrap5.min.css">
+
+<script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+<script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+<script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/buttons/2.4.1/js/dataTables.buttons.min.js"></script>
+<script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.bootstrap5.min.js"></script>
+<script type="text/javascript" charset="utf8" src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script type="text/javascript" charset="utf8" src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/pdfmake.min.js"></script>
+<script type="text/javascript" charset="utf8" src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/vfs_fonts.js"></script>
+<script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.html5.min.js"></script>
+<script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.print.min.js"></script>
+
+<script>
+    $(document).ready(function() {
+        $('#universitesTable').DataTable({
+            language: {
+                url: 'https://cdn.datatables.net/plug-ins/1.13.6/i18n/fr-FR.json',
+                // Alternative: configuration manuelle si l'URL ne fonctionne pas
+                /*
+                "processing": "Traitement en cours...",
+                "search": "Rechercher :",
+                "lengthMenu": "Afficher _MENU_ éléments",
+                "info": "Affichage de _START_ à _END_ sur _TOTAL_ éléments",
+                "infoEmpty": "Affichage de 0 à 0 sur 0 élément",
+                "infoFiltered": "(filtrés de _MAX_ éléments au total)",
+                "infoPostFix": "",
+                "loadingRecords": "Chargement en cours...",
+                "zeroRecords": "Aucun élément à afficher",
+                "emptyTable": "Aucune donnée disponible dans le tableau",
+                "paginate": {
+                    "first": "Premier",
+                    "previous": "Précédent",
+                    "next": "Suivant",
+                    "last": "Dernier"
+                },
+                "aria": {
+                    "sortAscending": ": activer pour trier la colonne par ordre croissant",
+                    "sortDescending": ": activer pour trier la colonne par ordre décroissant"
+                },
+                "select": {
+                    "rows": {
+                        "_": "%d lignes sélectionnées",
+                        "0": "Aucune ligne sélectionnée",
+                        "1": "1 ligne sélectionnée"
+                    }
+                },
+                "buttons": {
+                    "copy": "Copier",
+                    "copyTitle": "Copier dans le presse-papier",
+                    "copySuccess": {
+                        "_": "%d lignes copiées",
+                        "1": "1 ligne copiée"
+                    },
+                    "excel": "Excel",
+                    "pdf": "PDF",
+                    "print": "Imprimer",
+                    "colvis": "Visibilité des colonnes"
+                }
+                */
+            },
+            dom: 'Bfrtip',
+            buttons: [
+                {
+                    extend: 'excel',
+                    text: '<i class="fas fa-file-excel me-1"></i> Excel',
+                    className: 'btn btn-success btn-sm',
+                    exportOptions: {
+                        columns: [0, 1, 2]
+                    }
+                },
+                {
+                    extend: 'pdf',
+                    text: '<i class="fas fa-file-pdf me-1"></i> PDF',
+                    className: 'btn btn-danger btn-sm',
+                    exportOptions: {
+                        columns: [0, 1, 2]
+                    },
+                    customize: function(doc) {
+                        // Personnalisation avancée du PDF
+                        doc.defaultStyle.fontSize = 10;
+                        doc.styles.tableHeader.fontSize = 11;
+                        doc.styles.title.fontSize = 16;
+                        
+                        // Ajouter un titre au document
+                        doc.content.splice(0, 0, {
+                            text: 'Liste des Universités Actives',
+                            style: 'title'
+                        });
+                        
+                        // Ajouter une date de génération
+                        var now = new Date();
+                        var dateStr = now.toLocaleDateString('fr-FR', {
+                            weekday: 'long',
+                            year: 'numeric',
+                            month: 'long',
+                            day: 'numeric'
+                        });
+                        
+                        doc.content.splice(1, 0, {
+                            text: 'Généré le: ' + dateStr,
+                            style: 'subheader'
+                        });
+                        
+                        // Personnaliser l'en-tête du tableau
+                        doc.content[3].table.headerRows = 1;
+                        doc.content[3].table.widths = ['*', '*', '*'];
+                        
+                        // Définir les styles personnalisés
+                        doc.styles = {
+                            title: {
+                                alignment: 'center',
+                                margin: [0, 0, 0, 15]
+                            },
+                            subheader: {
+                                alignment: 'center',
+                                margin: [0, 0, 0, 10],
+                                fontSize: 9,
+                                color: '#666666'
+                            },
+                            tableHeader: {
+                                bold: true,
+                                fontSize: 11,
+                                color: 'white',
+                                fillColor: '#343a40', // Couleur sombre pour l'en-tête
+                                alignment: 'left'
+                            }
+                        };
+                        
+                        // Ajouter un pied de page avec numéro de page
+                        doc.footer = function(currentPage, pageCount) {
+                            return {
+                                text: 'Page ' + currentPage.toString() + ' sur ' + pageCount,
+                                alignment: 'center',
+                                fontSize: 8,
+                                margin: [0, 10, 0, 0]
+                            };
+                        };
+                        
+                        // Ajouter des métadonnées
+                        doc.info = {
+                            title: 'Liste des Universités Actives',
+                            author: 'Gestion Universitaire',
+                            subject: 'Export PDF des universités'
+                        };
+                    }
+                }
+            ],
+            pageLength: 10,
+            lengthMenu: [[10, 25, 50, -1], [10, 25, 50, "Tous"]],
+            columnDefs: [
+                { orderable: false, targets: 3 }
+            ]
+        });
+
+        // Activation des tooltips
+        $('[data-bs-toggle="tooltip"]').tooltip();
+    });
+</script>
+{% endblock %}

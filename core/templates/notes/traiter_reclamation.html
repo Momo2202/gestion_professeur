@@ -1,0 +1,95 @@
+<!-- traiter_reclamation.html -->
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2><i class="fas fa-edit me-2"></i>Traiter une Réclamation</h2>
+                <a href="{% url 'gerer_reclamations' %}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left me-1"></i> Retour
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Informations de la réclamation</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <p><strong>Étudiant:</strong> {{ reclamation.etudiant.prenom }} {{ reclamation.etudiant.nom }}</p>
+                    <p><strong>Cours:</strong> {{ reclamation.note.cours.cours.titre }}</p>
+                </div>
+                <div class="col-md-6">
+                    <p><strong>Note actuelle:</strong> {{ reclamation.note.valeur }}/20 ({{ reclamation.note.type_note }})</p>
+                    <p><strong>Date réclamation:</strong> {{ reclamation.date_reclamation|date:"d/m/Y H:i" }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow mb-4">
+        <div class="card-header bg-light">
+            <h5 class="mb-0"><i class="fas fa-comment me-2"></i>Message de l'étudiant</h5>
+        </div>
+        <div class="card-body">
+            <p class="mb-0">{{ reclamation.message }}</p>
+        </div>
+    </div>
+
+    <div class="card shadow">
+        <div class="card-header bg-light">
+            <h5 class="mb-0"><i class="fas fa-reply me-2"></i>Réponse du professeur</h5>
+        </div>
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+                
+                <div class="mb-3">
+                    <label for="reponse" class="form-label fw-bold">Réponse à la réclamation</label>
+                    <textarea name="reponse" id="reponse" rows="5" class="form-control" 
+                              placeholder="Votre réponse à l'étudiant..." required>{{ reclamation.reponse }}</textarea>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="nouvelle_note" class="form-label fw-bold">Nouvelle note (optionnel)</label>
+                    <input type="number" name="nouvelle_note" id="nouvelle_note" class="form-control" 
+                           min="0" max="20" step="0.01" value="{{ reclamation.note.valeur }}"
+                           placeholder="Laissez vide si pas de modification">
+                    <div class="form-text">Modifiez la note si nécessaire (entre 0 et 20)</div>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Action</label>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="action" id="action_traiter" 
+                               value="traiter" {% if reclamation.statut == 'TRAITEE' %}checked{% endif %} required>
+                        <label class="form-check-label" for="action_traiter">
+                            Traiter (accepter la réclamation)
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="action" id="action_rejeter" 
+                               value="rejeter" {% if reclamation.statut == 'REJETEE' %}checked{% endif %}>
+                        <label class="form-check-label" for="action_rejeter">
+                            Rejeter (refuser la réclamation)
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="d-flex justify-content-end">
+                    <a href="{% url 'gerer_reclamations' %}" class="btn btn-secondary me-2">
+                        <i class="fas fa-times me-1"></i> Annuler
+                    </a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-check me-1"></i> Enregistrer la réponse
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,296 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white py-3">
+                    <h4 class="mb-0">
+                        <i class="fas {% if ressource %}fa-edit{% else %}fa-plus-circle{% endif %} me-2"></i>
+                        {% if ressource %}Modifier{% else %}Ajouter{% endif %} une Ressource
+                    </h4>
+                </div>
+                <div class="card-body p-4">
+                    {% if messages %}
+                        {% for message in messages %}
+                        <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
+                            <i class="fas {% if message.tags == 'error' %}fa-exclamation-circle{% else %}fa-check-circle{% endif %} me-2"></i>
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    <form method="post" enctype="multipart/form-data" id="ressourceForm">
+                        {% csrf_token %}
+                        
+                        <!-- Type de ressource -->
+                        <div class="mb-4">
+                            <label for="type_fichier" class="form-label fw-bold">
+                                <i class="fas fa-tag me-2"></i>Type de ressource <span class="text-danger">*</span>
+                            </label>
+                            <select class="form-select form-select-lg" id="type_fichier" name="type_fichier" required>
+                                <option value="">Sélectionner un type</option>
+                                <option value="PDF" {% if ressource and ressource.type_fichier == "PDF" %}selected{% endif %}>PDF</option>
+                                <option value="DOC" {% if ressource and ressource.type_fichier == "DOC" %}selected{% endif %}>DOC</option>
+                                <option value="VIDEO" {% if ressource and ressource.type_fichier == "VIDEO" %}selected{% endif %}>VIDÉO</option>
+                            </select>
+                            <div class="form-text">Sélectionnez le type de fichier que vous souhaitez uploader.</div>
+                        </div>
+
+                        <!-- Fichier -->
+                        <div class="mb-4">
+                            <label for="fichier" class="form-label fw-bold">
+                                <i class="fas fa-upload me-2"></i>Fichier{% if not ressource %}(s){% endif %} <span class="text-danger">*</span>
+                            </label>
+                            <input type="file" class="form-control form-control-lg" id="fichier" 
+                                   name="{% if ressource %}fichier{% else %}fichiers{% endif %}" 
+                                   {% if not ressource %}multiple{% endif %} 
+                                   {% if not ressource %}required{% endif %}
+                                   accept=".pdf,.doc,.docx,.mp4,.avi,.mov">
+                            
+                            {% if ressource and ressource.fichier %}
+                            <div class="mt-2">
+                                <div class="alert alert-info d-flex align-items-center">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    <div>
+                                        <strong>Fichier actuel :</strong> {{ ressource.fichier.name }}
+                                        <br>
+                                        <small>Taille : {{ ressource.fichier.size|filesizeformat }}</small>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endif %}
+                            
+                            <div class="form-text">
+                                Formats acceptés : PDF, DOC/DOCX, MP4/AVI/MOV. Taille maximale : 100MB.
+                            </div>
+                        </div>
+
+                        <!-- Programmation -->
+                        <div class="mb-4">
+                            <label for="programmation" class="form-label fw-bold">
+                                <i class="fas fa-calendar-alt me-2"></i>Programmation de Cours <span class="text-danger">*</span>
+                            </label>
+                            {% if preselected_programmation %}
+                                <div class="alert alert-info">
+                                    <i class="fas fa-lock me-2"></i>
+                                    <strong>Programmation verrouillée :</strong> 
+                                    {{ preselected_programmation.cours.titre }} - Classe: {{ preselected_programmation.classe.nom }}
+                                </div>
+                                <input type="hidden" name="programmation" value="{{ preselected_programmation.id }}">
+                            {% else %}
+                                <select class="form-select form-select-lg" id="programmation" name="programmation" required>
+                                    <option value="">Sélectionner une programmation</option>
+                                    {% for prog in programmations %}
+                                        <option value="{{ prog.id }}" 
+                                                {% if ressource and ressource.programmation.id == prog.id %}selected{% endif %}
+                                                data-cours="{{ prog.cours.titre|escapejs }}"
+                                                data-classe="{{ prog.classe.nom|escapejs }}"
+                                                data-filiere="{{ prog.classe.filiere.nom|escapejs }}"
+                                                data-universite="{{ prog.classe.filiere.annexe.universite.nom|escapejs }}">
+                                            {{ prog.cours.titre }} - {{ prog.classe.nom }} ({{ prog.classe.filiere.annexe.universite.nom }})
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                                
+                                <!-- Informations détaillées -->
+                                <div id="programmationDetails" class="mt-3 p-3 border rounded d-none">
+                                    <h6 class="fw-bold"><i class="fas fa-info-circle me-2"></i>Détails de la programmation</h6>
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <strong>Cours:</strong> <span id="detailCours"></span>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <strong>Classe:</strong> <span id="detailClasse"></span>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <strong>Filière:</strong> <span id="detailFiliere"></span>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <strong>Université:</strong> <span id="detailUniversite"></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Aperçu des fichiers -->
+                        <div class="mb-4 d-none" id="filePreview">
+                            <label class="form-label fw-bold">
+                                <i class="fas fa-eye me-2"></i>Aperçu des fichiers
+                            </label>
+                            <div id="previewContainer" class="border rounded p-3"></div>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                            <a href="{% if ressource %}{% url 'ressource_detail' ressource.id %}{% else %}{% url 'classes_et_ressources' %}{% endif %}" 
+                               class="btn btn-secondary me-md-2 px-4">
+                                <i class="fas fa-times me-1"></i> Annuler
+                            </a>
+                            <button type="submit" class="btn btn-primary px-4" id="submitBtn">
+                                <i class="fas fa-save me-1"></i> {% if ressource %}Modifier{% else %}Ajouter{% endif %}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const form = document.getElementById('ressourceForm');
+        const fileInput = document.getElementById('fichier');
+        const previewContainer = document.getElementById('previewContainer');
+        const filePreview = document.getElementById('filePreview');
+        const programmationSelect = document.getElementById('programmation');
+        const programmationDetails = document.getElementById('programmationDetails');
+        const submitBtn = document.getElementById('submitBtn');
+        const isEdit = '{{ ressource|yesno:"true,false" }}' === 'true';
+
+        // Aperçu des fichiers
+        if (fileInput) {
+            fileInput.addEventListener('change', function() {
+                previewContainer.innerHTML = '';
+                
+                if (this.files.length > 0) {
+                    filePreview.classList.remove('d-none');
+                    
+                    for (let file of this.files) {
+                        const fileDiv = document.createElement('div');
+                        fileDiv.className = 'd-flex justify-content-between align-items-center mb-2 p-2 border rounded';
+                        
+                        const fileInfo = document.createElement('div');
+                        fileInfo.innerHTML = `
+                            <i class="fas fa-file me-2 ${getFileIconClass(file.name)}"></i>
+                            <strong>${file.name}</strong>
+                            <br>
+                            <small class="text-muted">${formatFileSize(file.size)}</small>
+                        `;
+                        
+                        const removeBtn = document.createElement('button');
+                        removeBtn.type = 'button';
+                        removeBtn.className = 'btn btn-sm btn-outline-danger';
+                        removeBtn.innerHTML = '<i class="fas fa-times"></i>';
+                        removeBtn.onclick = function() {
+                            fileDiv.remove();
+                            if (previewContainer.children.length === 0) {
+                                filePreview.classList.add('d-none');
+                            }
+                        };
+                        
+                        fileDiv.appendChild(fileInfo);
+                        fileDiv.appendChild(removeBtn);
+                        previewContainer.appendChild(fileDiv);
+                    }
+                } else {
+                    filePreview.classList.add('d-none');
+                }
+            });
+        }
+
+        // Détails de la programmation
+        if (programmationSelect) {
+            programmationSelect.addEventListener('change', function() {
+                const selectedOption = this.options[this.selectedIndex];
+                
+                if (selectedOption.value) {
+                    programmationDetails.classList.remove('d-none');
+                    document.getElementById('detailCours').textContent = selectedOption.dataset.cours;
+                    document.getElementById('detailClasse').textContent = selectedOption.dataset.classe;
+                    document.getElementById('detailFiliere').textContent = selectedOption.dataset.filiere;
+                    document.getElementById('detailUniversite').textContent = selectedOption.dataset.universite;
+                } else {
+                    programmationDetails.classList.add('d-none');
+                }
+            });
+        }
+
+        // Validation du formulaire
+        form.addEventListener('submit', function(e) {
+            let isValid = true;
+            
+            if (fileInput && fileInput.files.length === 0 && !isEdit) {
+                isValid = false;
+                showAlert('Veuillez sélectionner au moins un fichier.', 'danger');
+            }
+            
+            if (!isValid) {
+                e.preventDefault();
+            } else {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Traitement...';
+            }
+        });
+
+        // Fonctions utilitaires
+        function getFileIconClass(filename) {
+            const ext = filename.split('.').pop().toLowerCase();
+            if (['pdf'].includes(ext)) return 'text-danger';
+            if (['doc', 'docx'].includes(ext)) return 'text-info';
+            if (['mp4', 'avi', 'mov'].includes(ext)) return 'text-primary';
+            return 'text-secondary';
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function showAlert(message, type) {
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+            alertDiv.innerHTML = `
+                <i class="fas fa-exclamation-circle me-2"></i>
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            form.prepend(alertDiv);
+            
+            // Auto-dismiss after 5 seconds
+            setTimeout(() => {
+                alertDiv.remove();
+            }, 5000);
+        }
+    });
+</script>
+
+<style>
+    .form-select-lg, .form-control-lg {
+        border-radius: 0.5rem;
+        border: 2px solid #e9ecef;
+        transition: all 0.3s ease;
+    }
+    
+    .form-select-lg:focus, .form-control-lg:focus {
+        border-color: #86b7fe;
+        box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+    }
+    
+    .alert {
+        border: none;
+        border-radius: 0.5rem;
+    }
+    
+    #previewContainer {
+        max-height: 200px;
+        overflow-y: auto;
+    }
+    
+    .btn {
+        border-radius: 0.5rem;
+        transition: all 0.3s ease;
+    }
+    
+    .btn:hover {
+        transform: translateY(-1px);
+    }
+</style>
+{% endblock %}

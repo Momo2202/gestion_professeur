@@ -1,0 +1,132 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white py-3">
+                    <h4 class="mb-0"><i class="fas fa-paper-plane me-2"></i>Envoyer un message</h4>
+                </div>
+                <div class="card-body p-4">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Type d'envoi</label>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="type_envoi" id="type_individuel" value="individuel" checked>
+                                <label class="form-check-label" for="type_individuel">
+                                    Envoi individuel
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="type_envoi" id="type_tous" value="tous">
+                                <label class="form-check-label" for="type_tous">
+                                    Envoyer à tous les utilisateurs
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div id="destinataire-individuel">
+                            <div class="mb-3">
+                                <label for="destinataire" class="form-label fw-bold">Destinataire (utilisateur de l'application)</label>
+                                <select class="form-select form-select-lg" id="destinataire" name="destinataire">
+                                    <option value="">Sélectionnez un utilisateur</option>
+                                    {% for user in users %}
+                                    <option value="{{ user.id }}">{{ user.get_full_name|default:user.username }} - {{ user.email }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">OU</label>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="email_externe" class="form-label fw-bold">Envoyer à une adresse email externe</label>
+                                <input type="email" class="form-control form-control-lg" id="email_externe" name="email_externe" 
+                                       placeholder="saisissez une adresse email">
+                                <div class="form-text">Vous pouvez envoyer à un email externe si la personne n'est pas dans l'application</div>
+                            </div>
+                        </div>
+                        
+                        <div id="destinataire-tous" class="mb-3" style="display: none;">
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle"></i> Ce message sera envoyé à tous les utilisateurs de l'application ({{ total_users }} utilisateurs).
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="sujet" class="form-label fw-bold">Sujet <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control form-control-lg" id="sujet" name="sujet" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="contenu" class="form-label fw-bold">Message <span class="text-danger">*</span></label>
+                            <textarea class="form-control form-control-lg" id="contenu" name="contenu" rows="6" required></textarea>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="pieces_jointes" class="form-label fw-bold">Pièces jointes (max 10Mo par fichier)</label>
+                            <input type="file" class="form-control form-control-lg" id="pieces_jointes" name="pieces_jointes" multiple>
+                        </div>
+                        
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                            <a href="{% url 'boite_reception' %}" class="btn btn-secondary me-md-2 px-4">
+                                <i class="fas fa-times me-1"></i> Annuler
+                            </a>
+                            <button type="submit" class="btn btn-primary px-4">
+                                <i class="fas fa-paper-plane me-1"></i> Envoyer
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const typeIndividuel = document.getElementById('type_individuel');
+    const typeTous = document.getElementById('type_tous');
+    const destinataireIndividuel = document.getElementById('destinataire-individuel');
+    const destinataireTous = document.getElementById('destinataire-tous');
+    const destinataireSelect = document.getElementById('destinataire');
+    const emailExterneInput = document.getElementById('email_externe');
+    
+    // Gérer l'affichage des champs en fonction du type d'envoi
+    function toggleDestinataireFields() {
+        if (typeIndividuel.checked) {
+            destinataireIndividuel.style.display = 'block';
+            destinataireTous.style.display = 'none';
+        } else {
+            destinataireIndividuel.style.display = 'none';
+            destinataireTous.style.display = 'block';
+        }
+    }
+    
+    typeIndividuel.addEventListener('change', toggleDestinataireFields);
+    typeTous.addEventListener('change', toggleDestinataireFields);
+    
+    // Désactiver l'autre champ quand l'un est rempli (pour envoi individuel)
+    destinataireSelect.addEventListener('change', function() {
+        if (this.value) {
+            emailExterneInput.disabled = true;
+        } else {
+            emailExterneInput.disabled = false;
+        }
+    });
+    
+    emailExterneInput.addEventListener('input', function() {
+        if (this.value) {
+            destinataireSelect.disabled = true;
+        } else {
+            destinataireSelect.disabled = false;
+        }
+    });
+});
+</script>
+{% endblock %}

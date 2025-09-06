@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white py-3">
+                    <h4 class="mb-0">
+                        <i class="fas {% if annexe %}fa-edit{% else %}fa-plus-circle{% endif %} me-2"></i>
+                        {% if annexe %}Modifier{% else %}Créer{% endif %} une Annexe
+                    </h4>
+                </div>
+                <div class="card-body p-4">
+                    {% if messages %}
+                    {% for message in messages %}
+                    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                    {% endfor %}
+                    {% endif %}
+
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label for="nom" class="form-label fw-bold">Nom de l'annexe <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control form-control-lg" id="nom" name="nom" 
+                                   value="{{ annexe.nom|default:'' }}" required
+                                   placeholder="Entrez le nom de l'annexe">
+                            <div class="form-text">Le nom doit être unique pour chaque université.</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="localisation" class="form-label fw-bold">Localisation</label>
+                            <input type="text" class="form-control form-control-lg" id="localisation" name="localisation" 
+                                   value="{{ annexe.localisation|default:'' }}" placeholder="Entrez la localisation">
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="universite" class="form-label fw-bold">Université <span class="text-danger">*</span></label>
+                            <select class="form-select form-select-lg" id="universite" name="universite" required>
+                                <option value="">Sélectionner une université</option>
+                                {% for univ in universites %}
+                                <option value="{{ univ.id }}" 
+                                        {% if annexe.universite.id == univ.id %}selected{% endif %}>
+                                    {{ univ.nom }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                            <a href="{% url 'annexe_list' %}" class="btn btn-secondary me-md-2 px-4">
+                                <i class="fas fa-times me-1"></i> Annuler
+                            </a>
+                            <button type="submit" class="btn btn-primary px-4">
+                                <i class="fas fa-save me-1"></i> {% if annexe %}Modifier{% else %}Créer{% endif %}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

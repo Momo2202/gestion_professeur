@@ -1,0 +1,189 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- En-tête de page -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2><i class="fas fa-book me-2"></i>Ressources du Cours</h2>
+                <a href="{% url 'classes_et_ressources' %}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left me-1"></i> Retour aux classes
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistiques -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card bg-primary text-white shadow">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h5 class="card-title">Total des Ressources</h5>
+                            <h2 class="mb-0">{{ ressources.count }}</h2>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-file-alt fa-3x opacity-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Carte principale -->
+    <div class="card shadow">
+        <div class="card-header bg-secondary text-white py-3">
+            <h5 class="mb-0"><i class="fas fa-file-alt me-2"></i>Ressources pour {{ programmation.cours.titre }}</h5>
+        </div>
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <p class="mb-1">
+                        <strong>Classe:</strong> {{ programmation.classe.nom }} | 
+                        <strong>Filière:</strong> {{ programmation.classe.filiere.nom }}
+                    </p>
+                    <p class="mb-0">
+                        <strong>Université:</strong> {{ programmation.classe.filiere.annexe.universite.nom }} | 
+                        <strong>Annexe:</strong> {{ programmation.classe.filiere.annexe.nom }}
+                    </p>
+                </div>
+                {% if user.role == "PROFESSEUR" %}
+                <a href="{% url 'ressource_create_with_programmation' programmation_id=programmation.id %}" 
+                   class="btn btn-primary"
+                   data-bs-toggle="tooltip" title="Ajouter une nouvelle ressource">
+                    <i class="fas fa-plus me-1"></i> Ajouter une ressource
+                </a>
+                {% endif %}
+            </div>
+
+            {% if ressources %}
+            <div class="table-responsive">
+                <table id="ressourcesTable" class="table table-striped table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Nom du fichier</th>
+                            <th>Type</th>
+                            <th>Taille</th>
+                            <th>Date d'ajout</th>
+                            <th class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ressource in ressources %}
+                        <tr>
+                            <td>
+                                <a href="{{ ressource.fichier.url }}" target="_blank" class="text-decoration-none text-primary"
+                                   data-bs-toggle="tooltip" title="Télécharger {{ ressource.fichier.name|filename_no_ext }}">
+                                    <i class="fas {% if ressource.type_fichier == 'PDF' %}fa-file-pdf text-danger
+                                    {% elif ressource.type_fichier == 'VIDEO' %}fa-video text-primary
+                                    {% else %}fa-file-alt text-secondary{% endif %} me-2"></i>
+                                    {{ ressource.fichier.name|filename_no_ext }}
+                                </a>
+                            </td>
+                            <td>
+                                <span class="badge bg-{% if ressource.type_fichier == 'PDF' %}danger
+                                    {% elif ressource.type_fichier == 'VIDEO' %}primary
+                                    {% else %}info{% endif %}">
+                                    {{ ressource.type_fichier }}
+                                </span>
+                            </td>
+                            <td>{{ ressource.fichier.size|filesizeformat }}</td>
+                            <td>{{ ressource.date_creation|date:"d/m/Y H:i" }}</td>
+                            <td class="text-center">
+                                <div class="btn-group" role="group">
+                                    <a href="{{ ressource.fichier.url }}" target="_blank" class="btn btn-sm btn-success mx-1"
+                                       data-bs-toggle="tooltip" title="Télécharger">
+                                        <i class="fas fa-download"></i>
+                                    </a>
+                                    <a href="{% url 'ressource_detail' ressource.id %}" class="btn btn-sm btn-info mx-1"
+                                       data-bs-toggle="tooltip" title="Voir les détails">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    {% if user.role == "PROFESSEUR" %}
+                                    <a href="{% url 'ressource_update' ressource.id %}" class="btn btn-sm btn-warning mx-1"
+                                       data-bs-toggle="tooltip" title="Modifier">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <form action="{% url 'ressource_delete' ressource.id %}" method="post" class="d-inline mx-1">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-danger" 
+                                                onclick="return confirm('Êtes-vous sûr de vouloir supprimer cette ressource ?')"
+                                                data-bs-toggle="tooltip" title="Supprimer">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="alert alert-info text-center py-4">
+                <i class="fas fa-file-alt fa-2x text-muted mb-2"></i>
+                <p class="text-muted">Aucune ressource disponible pour ce cours.</p>
+                <p class="text-muted mb-0">Les ressources partagées par votre professeur apparaîtront ici.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- DataTables avec export -->
+<link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+<link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/buttons/2.4.1/css/buttons.bootstrap5.min.css">
+
+<script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+<script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+<script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/buttons/2.4.1/js/dataTables.buttons.min.js"></script>
+<script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.bootstrap5.min.js"></script>
+<script type="text/javascript" charset="utf8" src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script type="text/javascript" charset="utf8" src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/pdfmake.min.js"></script>
+<script type="text/javascript" charset="utf8" src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/vfs_fonts.js"></script>
+<script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.html5.min.js"></script>
+<script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.print.min.js"></script>
+
+<script>
+    $(document).ready(function() {
+        $('#ressourcesTable').DataTable({
+            language: {
+                url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/fr-FR.json'
+            },
+            dom: 'Bfrtip',
+            buttons: [
+                {
+                    extend: 'excel',
+                    text: '<i class="fas fa-file-excel me-1"></i> Excel',
+                    className: 'btn btn-success btn-sm',
+                    exportOptions: {
+                        columns: [0, 1, 2, 3]
+                    }
+                },
+                {
+                    extend: 'pdf',
+                    text: '<i class="fas fa-file-pdf me-1"></i> PDF',
+                    className: 'btn btn-danger btn-sm',
+                    exportOptions: {
+                        columns: [0, 1, 2, 3]
+                    }
+                }
+            ],
+            pageLength: 10,
+            lengthMenu: [[10, 25, 50, -1], [10, 25, 50, "Tous"]],
+            columnDefs: [
+                { orderable: false, targets: 4 }
+            ]
+        });
+
+        // Activation des tooltips
+        $('[data-bs-toggle="tooltip"]').tooltip();
+    });
+</script>
+{% endblock %}

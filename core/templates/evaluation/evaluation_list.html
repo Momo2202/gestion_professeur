@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2><i class="fas fa-clipboard-list me-2"></i>Liste des Évaluations</h2>
+                <div>
+                    <a href="{% url 'evaluation_choose_course' %}" class="btn btn-secondary me-2">
+                        <i class="fas fa-arrow-left me-1"></i> Autre cours
+                    </a>
+                    {% if cours %}
+                    <a href="{% url 'evaluation_create' cours.id %}" class="btn btn-primary">
+                        <i class="fas fa-plus me-1"></i> Nouvelle évaluation
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if cours %}
+    <div class="alert alert-info mb-4">
+        <i class="fas fa-info-circle me-2"></i>Évaluations pour le cours: <strong>{{ cours.cours.titre }}</strong> - Classe: {{ cours.classe.nom }}
+    </div>
+    {% endif %}
+    
+    <div class="card shadow">
+        <div class="card-header bg-light py-3">
+            <h5 class="mb-0"><i class="fas fa-list me-2"></i>Évaluations</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Titre</th>
+                            <th>Type</th>
+                            <th>Cours</th>
+                            <th>Durée (min)</th>
+                            <th>Note maximale</th>
+                            <th>Statut</th>
+                            <th class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for evaluation in evaluations %}
+                        <tr>
+                            <td>{{ evaluation.titre }}</td>
+                            <td>{{ evaluation.get_type_evaluation_display }}</td>
+                            <td>{{ evaluation.cours.cours.titre }} - {{ evaluation.cours.classe.nom }}</td>
+                            <td>{{ evaluation.duree_minutes }}</td>
+                            <td>{{ evaluation.note_maximale }}</td>
+                            <td>
+                                {% if evaluation.is_active %}
+                                    <span class="badge bg-success">Active</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">Inactive</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                <div class="btn-group">
+                                    <a href="{% url 'evaluation_detail' evaluation.id %}" class="btn btn-sm btn-info">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    <a href="{% url 'question_list' evaluation.id %}" class="btn btn-sm btn-warning">
+                                        <i class="fas fa-question-circle"></i>
+                                    </a>
+                                    {% if user.role != "ETUDIANT" %}
+                                    <form method="post" action="{% url 'evaluation_toggle_active' evaluation.id %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm {% if evaluation.is_active %}btn-warning{% else %}btn-success{% endif %}">
+                                            {% if evaluation.is_active %}<i class="fas fa-toggle-off"></i>{% else %}<i class="fas fa-toggle-on"></i>{% endif %}
+                                        </button>
+                                    </form>
+                                    <a href="{% url 'evaluation_results' evaluation.id %}" class="btn btn-sm btn-primary">
+                                        <i class="fas fa-chart-bar"></i>
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="text-center py-4">
+                                <i class="fas fa-inbox fa-2x text-muted mb-2"></i>
+                                <p class="text-muted">Aucune évaluation trouvée.</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

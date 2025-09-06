@@ -1,0 +1,326 @@
+{% extends "base.html" %}
+{% load custom_filters %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- En-tête avec navigation par semaine -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <a href="?semaine={{ semaine_precedente|date:'Y-m-d' }}" class="btn btn-outline-primary me-2">
+                        <i class="fas fa-chevron-left"></i> Semaine précédente
+                    </a>
+                    <h2 class="d-inline-block mb-0">
+                        <i class="fas fa-calendar-alt me-2"></i>
+                        {% if classe %}Emploi du temps - {{ classe.nom }}{% else %}Emploi du temps général{% endif %}
+                        <small class="text-muted">(Semaine du {{ semaine_courante|date:'d/m/Y' }})</small>
+                    </h2>
+                    <a href="?semaine={{ semaine_suivante|date:'Y-m-d' }}" class="btn btn-outline-primary ms-2">
+                        Semaine suivante <i class="fas fa-chevron-right"></i>
+                    </a>
+                </div>
+                {% if classe %}
+                <a href="{% url 'programmation_create_for_class' classe.id %}" class="btn btn-primary">
+                    <i class="fas fa-plus me-1"></i> Ajouter un cours
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .emploi-table {
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .heure-col {
+            width: 80px;
+            background-color: #f8f9fa;
+            font-weight: bold;
+            text-align: center;
+            vertical-align: middle;
+        }
+        .jour-col {
+            background-color: #4e73df;
+            color: white;
+            text-align: center;
+            padding: 10px;
+            font-weight: bold;
+        }
+        .cours-cell {
+            height: 80px;
+            vertical-align: top;
+            padding: 4px;
+            position: relative;
+        }
+        .cours-item {
+            border-radius: 4px;
+            padding: 6px;
+            margin: 2px;
+            font-size: 0.85rem;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border-left: 3px solid rgba(0,0,0,0.3);
+        }
+        .cours-item:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        .cours-color-1 { background: linear-gradient(135deg, #4e73df, #2e59d9); }
+        .cours-color-2 { background: linear-gradient(135deg, #1cc88a, #17a673); }
+        .cours-color-3 { background: linear-gradient(135deg, #36b9cc, #2c9faf); }
+        .cours-color-4 { background: linear-gradient(135deg, #f6c23e, #f4b619); }
+        .cours-color-5 { background: linear-gradient(135deg, #e74a3b, #e02d1b); }
+        .cours-color-6 { background: linear-gradient(135deg, #858796, #60616f); }
+        
+        /* Styles pour le modal */
+        .modal-cours-header {
+            background: linear-gradient(135deg, #4e73df, #2e59d9);
+            color: white;
+        }
+        .detail-item {
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .detail-item:last-child {
+            border-bottom: none;
+        }
+        .detail-label {
+            font-weight: 600;
+            color: #4e73df;
+            min-width: 120px;
+        }
+    </style>
+
+    <!-- Tableau emploi du temps -->
+    <div class="card shadow emploi-table">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-bordered mb-0">
+                    <thead>
+                        <tr>
+                            <th class="heure-col">Heure</th>
+                            {% for jour in jours_semaine %}
+                            <th class="jour-col">
+                                {{ jour|date:'l'|capfirst }}<br>
+                                <small>{{ jour|date:'d/m' }}</small>
+                            </th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for creneau in creneaux_horaires %}
+<tr>
+    <td class="heure-col">
+        {{ creneau.0 }}<br>à<br>{{ creneau.1 }}
+    </td>
+    {% for jour_index in jours_semaine %}
+    {% with jour_index=forloop.counter0 %}
+    <td class="cours-cell">
+        {% for item in emploi_par_jour|get_item:jour_index %}
+        {% with prog=item.programmation creneau_horaire=item.creneau %}
+        {% if creneau_horaire.heure_debut|time:'H:i' <= creneau.1 and creneau_horaire.heure_fin|time:'H:i' >= creneau.0 %}
+        <div class="cours-item cours-color-{% cycle '1' '2' '3' '4' '5' '6' %}"
+             data-bs-toggle="tooltip" 
+             title="{{ prog.cours.titre }} - {{ prog.classe.nom }}- {{ prog.classe.filiere.nom }} - {{ prog.classe.filiere.annexe.nom }}-{{ prog.classe.filiere.annexe.universite.nom }}"
+             onclick="showCoursDetails({
+                id: '{{ prog.id }}',
+                titre: '{{ prog.cours.titre|escapejs }}',
+                classe: '{{ prog.classe.nom|escapejs }}',
+                filiere: '{{ prog.classe.filiere.nom|escapejs }}',
+                annexe: '{{ prog.classe.filiere.annexe.nom|escapejs }}',
+                universite: '{{ prog.classe.filiere.annexe.universite.nom|escapejs }}',
+                heure_debut: '{{ creneau_horaire.heure_debut|time:"H:i" }}',
+                heure_fin: '{{ creneau_horaire.heure_fin|time:"H:i" }}',
+                jours: '{{ creneau_horaire.jour|escapejs }}',
+                date_debut: '{{ prog.date_debut|date:"d/m/Y" }}',
+                date_fin: '{% if prog.date_fin %}{{ prog.date_fin|date:"d/m/Y" }}{% else %}Non définie{% endif %}',
+                volume_horaire: '{{ prog.volume_horaire }}h',
+                termine: '{{ prog.termine|yesno:"Oui,Non" }}'
+             })">
+            <strong>{{ prog.cours.titre }}</strong><br>
+            <small>{{ creneau_horaire.heure_debut|time:'H:i' }}-{{ creneau_horaire.heure_fin|time:'H:i' }}</small><br>
+            <small>{{ prog.classe.nom }}- {{ prog.classe.filiere.nom }}</small><br>
+            <small>{{ prog.classe.filiere.annexe.universite.nom }} - {{ prog.classe.filiere.annexe.nom }}</small>
+        </div>
+        {% endif %}
+        {% endwith %}
+        {% endfor %}
+    </td>
+    {% endwith %}
+    {% endfor %}
+</tr>
+{% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Légende -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="fas fa-info-circle me-2"></i>Légende</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for programmation in programmations|slice:":6" %}
+                        <span class="badge p-2 cours-color-{% cycle '1' '2' '3' '4' '5' '6' %}">
+                            {{ programmation.cours.titre }} - {{ programmation.classe.nom }}
+                        </span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal pour les détails du cours -->
+<div class="modal fade" id="coursDetailsModal" tabindex="-1" aria-labelledby="coursDetailsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header modal-cours-header">
+                <h5 class="modal-title" id="coursDetailsModalLabel">
+                    <i class="fas fa-book me-2"></i>
+                    <span id="modal-titre">Détails du cours</span>
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="detail-item d-flex">
+                            <span class="detail-label">Cours:</span>
+                            <span id="modal-cours-titre" class="flex-fill"></span>
+                        </div>
+                        
+                        <div class="detail-item d-flex">
+                            <span class="detail-label">Volume horaire:</span>
+                            <span id="modal-volume" class="flex-fill"></span>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="detail-item d-flex">
+                            <span class="detail-label">Classe:</span>
+                            <span id="modal-classe" class="flex-fill"></span>
+                        </div>
+                        <div class="detail-item d-flex">
+                            <span class="detail-label">Filière:</span>
+                            <span id="modal-filiere" class="flex-fill"></span>
+                        </div>
+                        <div class="detail-item d-flex">
+                            <span class="detail-label">Annexe:</span>
+                            <span id="modal-annexe" class="flex-fill"></span>
+                        </div>
+                        <div class="detail-item d-flex">
+                            <span class="detail-label">Université:</span>
+                            <span id="modal-universite" class="flex-fill"></span>
+                        </div>
+                    </div>
+                </div>
+                
+                <hr>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="detail-item d-flex">
+                            <span class="detail-label">Horaire:</span>
+                            <span id="modal-horaire" class="flex-fill"></span>
+                        </div>
+                        <div class="detail-item d-flex">
+                            <span class="detail-label">Jours:</span>
+                            <span id="modal-jours" class="flex-fill"></span>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="detail-item d-flex">
+                            <span class="detail-label">Date début:</span>
+                            <span id="modal-date-debut" class="flex-fill"></span>
+                        </div>
+                        <div class="detail-item d-flex">
+                            <span class="detail-label">Date fin:</span>
+                            <span id="modal-date-fin" class="flex-fill"></span>
+                        </div>
+                        <div class="detail-item d-flex">
+                            <span class="detail-label">Statut:</span>
+                            <span id="modal-statut" class="flex-fill"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-1"></i> Fermer
+                </button>
+                <button type="button" class="btn btn-primary" onclick="editCours()">
+                    <i class="fas fa-edit me-1"></i> Modifier
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Fonction pour afficher les détails du cours dans le modal
+function showCoursDetails(coursData) {
+    // Remplir les champs du modal avec les données
+    document.getElementById('modal-titre').textContent = coursData.titre;
+    document.getElementById('modal-cours-titre').textContent = coursData.titre;
+     document.getElementById('modal-volume').textContent = coursData.volume_horaire;
+    document.getElementById('modal-classe').textContent = coursData.classe;
+    document.getElementById('modal-filiere').textContent = coursData.filiere;
+    document.getElementById('modal-annexe').textContent = coursData.annexe;
+    document.getElementById('modal-universite').textContent = coursData.universite;
+    document.getElementById('modal-horaire').textContent = `${coursData.heure_debut} - ${coursData.heure_fin}`;
+    document.getElementById('modal-jours').textContent = coursData.jours;
+    document.getElementById('modal-date-debut').textContent = coursData.date_debut;
+    document.getElementById('modal-date-fin').textContent = coursData.date_fin;
+    
+    // Style pour le statut
+    const statutElement = document.getElementById('modal-statut');
+    statutElement.textContent = coursData.termine;
+    if (coursData.termine === 'Oui') {
+        statutElement.classList.add('text-success', 'fw-bold');
+    } else {
+        statutElement.classList.add('text-warning', 'fw-bold');
+    }
+    
+    // Stocker l'ID du cours pour l'édition
+    window.currentCoursId = coursData.id;
+    
+    // Afficher le modal
+    const modal = new bootstrap.Modal(document.getElementById('coursDetailsModal'));
+    modal.show();
+}
+
+// Fonction pour éditer le cours (à implémenter selon vos besoins)
+function editCours() {
+    if (window.currentCoursId) {
+        // Rediriger vers la page d'édition
+        window.location.href = `/programmation/update/${window.currentCoursId}/`;
+    } else {
+        alert('Impossible de modifier ce cours');
+    }
+}
+
+$(document).ready(function() {
+    $('[data-bs-toggle="tooltip"]').tooltip();
+    
+    // Navigation clavier pour les semaines
+    $(document).keydown(function(e) {
+        if (e.keyCode == 37) { // Flèche gauche
+            window.location.href = '?semaine={{ semaine_precedente|date:"Y-m-d" }}';
+        } else if (e.keyCode == 39) { // Flèche droite
+            window.location.href = '?semaine={{ semaine_suivante|date:"Y-m-d" }}';
+        }
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,126 @@
+<!-- templates/projet/projet_by_class.html -->
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Projets par Classe{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2><i class="fas fa-chalkboard me-2"></i>Projets par Classe</h2>
+                <a href="{% url 'projet_choose_course' %}" class="btn btn-outline-primary">
+                    <i class="fas fa-book me-1"></i> Voir par cours
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow">
+        <div class="card-header bg-light py-3">
+            <h5 class="mb-0"><i class="fas fa-filter me-2"></i>Filtres de recherche</h5>
+        </div>
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Filière</label>
+                    <select name="filiere" class="form-select">
+                        <option value="0">Toutes les filières</option>
+                        {% for filiere in filieres %}
+                        <option value="{{ filiere.id }}" {% if request.GET.filiere == filiere.id|stringformat:"s" %}selected{% endif %}>
+                            {{ filiere.nom }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Annexe</label>
+                    <select name="annexe" class="form-select">
+                        <option value="0">Toutes les annexes</option>
+                        {% for annexe in annexes %}
+                        <option value="{{ annexe.id }}" {% if request.GET.annexe == annexe.id|stringformat:"s" %}selected{% endif %}>
+                            {{ annexe.nom }} - {{ annexe.universite.nom }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                 
+                <div class="col-md-3">
+                    <label class="form-label">&nbsp;</label>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-filter me-1"></i> Filtrer
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card shadow mt-4">
+        <div class="card-header bg-light py-3">
+            <h5 class="mb-0"><i class="fas fa-list me-2"></i>Liste des Classes</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table id="classesTable" class="table table-striped table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Classe</th>
+                            <th>Filière</th>
+                            <th>Annexe</th>
+                            <th>Année Acad.</th>
+                            <th>Nb. Cours</th>
+                            <th class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for classe in classes %}
+                        <tr>
+                            <td>
+                                <div class="d-flex flex-column">
+                                    <h6 class="mb-0">{{ classe.nom }}</h6>
+                                    <small class="text-muted">{{ classe.niveau }}</small>
+                                </div>
+                            </td>
+                            <td>{{ classe.filiere.nom }}</td>
+                            <td>{{ classe.filiere.annexe.nom }}</td>
+                            <td>{{ classe.annee.annee }}</td>
+                            <td>
+                                <span class="badge bg-primary">{{ classe.programmationcours_set.count }}</span>
+                            </td>
+                            <td class="text-center">
+                                <a href="{% url 'projet_class_detail' classe.id %}" class="btn btn-sm btn-primary">
+                                    <i class="fas fa-eye me-1"></i> Voir les cours
+                                </a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center py-4">
+                                <div class="alert alert-info text-center py-4">
+                                    <i class="fas fa-info-circle fa-2x mb-3"></i>
+                                    <h5>Aucune classe trouvée</h5>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    $(document).ready(function() {
+        $('#classesTable').DataTable({
+            language: {
+                url: 'https://cdn.datatables.net/plug-ins/1.13.6/i18n/fr-FR.json'
+            },
+            columnDefs: [
+                { orderable: false, targets: 5 }
+            ]
+        });
+    });
+</script>
+{% endblock %}

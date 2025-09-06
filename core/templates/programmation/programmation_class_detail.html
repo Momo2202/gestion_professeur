@@ -1,0 +1,249 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2><i class="fas fa-calendar-day me-2"></i>Programmations pour {{ classe.nom }}</h2>
+                <div>
+                    <a href="{% url 'programmation_create_for_class' classe.id %}" class="btn btn-success me-2">
+                        <i class="fas fa-plus me-1"></i> Nouvelle programmation
+                    </a>
+                    <a href="{% url 'programmation_by_class' %}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left me-1"></i> Retour aux classes
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cartes de statistiques -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card bg-primary text-white shadow">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h5 class="card-title">Total Programmations</h5>
+                            <h2 class="mb-0">{{ total_programmations }}</h2>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-calendar-alt fa-3x opacity-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow">
+        <div class="card-header bg-light py-3">
+            <h5 class="mb-0"><i class="fas fa-list me-2"></i>Liste des Programmations</h5>
+        </div>
+        <div class="card-body">
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
+                        <i class="fas fa-{% if message.tags == 'success' %}check-circle{% else %}exclamation-triangle{% endif %} me-2"></i>
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            {% if programmations %}
+            <div class="table-responsive">
+                <table id="programmationsTable" class="table table-striped table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Cours</th>
+                            <th>Date de début</th>
+                            <th>Horaires</th>
+                            <th class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+{% for programmation in programmations %}
+<tr>
+    <td>{{ programmation.cours.titre }}</td>
+    <td>{{ programmation.date_debut }}</td>
+    <td>{{ programmation.heure_debut }} - {{ programmation.heure_fin }}</td>
+    <td class="text-center">
+        <div class="btn-group" role="group">
+            <a href="{% url 'programmation_detail' programmation.id %}" class="btn btn-sm btn-info mx-1"
+               data-bs-toggle="tooltip" title="Voir les détails">
+                <i class="fas fa-eye"></i>
+            </a>
+            <a href="{% url 'programmation_update' programmation.id %}" class="btn btn-sm btn-warning mx-1"
+               data-bs-toggle="tooltip" title="Modifier cette programmation">
+                <i class="fas fa-edit"></i>
+            </a>
+            <form action="{% url 'programmation_delete' programmation.id %}" method="post" class="d-inline mx-1">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-danger"
+                        onclick="return confirm('Êtes-vous sûr de vouloir désactiver cette programmation ?')"
+                        data-bs-toggle="tooltip" title="Désactiver cette programmation">
+                    <i class="fas fa-archive"></i>
+                </button>
+            </form>
+            {% if not programmation.termine %}
+            <form action="{% url 'programmation_terminer' programmation.id %}" method="post" class="d-inline mx-1">
+                {% csrf_token %}
+                <input type="hidden" name="class_id" value="{{ classe.id }}">
+                <button type="submit" class="btn btn-sm btn-success"
+                        onclick="return confirm('Marquer ce module comme terminé ?')"
+                        data-bs-toggle="tooltip" title="Marquer comme terminé">
+                    <i class="fas fa-check-circle"></i>
+                </button>
+            </form>
+            {% else %}
+            <span class="badge bg-secondary" data-bs-toggle="tooltip" title="Module terminé le {{ programmation.date_fin|date:'d/m/Y' }}">
+                Terminé
+            </span>
+            {% endif %}
+        </div>
+    </td>
+</tr>
+{% endfor %}
+</tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="alert alert-info text-center py-4">
+                <i class="fas fa-calendar-times fa-2x text-muted mb-2"></i>
+                <p class="text-muted">Aucune programmation trouvée pour cette classe</p>
+            </div>
+            {% endif %}
+        </div>
+        <div class="card-footer bg-light">
+            <a href="{% url 'programmation_create_for_class' classe.id %}" class="btn btn-success">
+                <i class="fas fa-plus me-1"></i> Ajouter une programmation
+            </a>
+            <a href="{% url 'programmation_by_class' %}" class="btn btn-secondary ms-2">
+                <i class="fas fa-list me-1"></i> Voir toutes les programmations
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- DataTables avec export -->
+<link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+<link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/buttons/2.4.1/css/buttons.bootstrap5.min.css">
+
+<script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+<script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+<script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/buttons/2.4.1/js/dataTables.buttons.min.js"></script>
+<script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.bootstrap5.min.js"></script>
+<script type="text/javascript" charset="utf8" src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script type="text/javascript" charset="utf8" src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/pdfmake.min.js"></script>
+<script type="text/javascript" charset="utf8" src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/vfs_fonts.js"></script>
+<script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.html5.min.js"></script>
+<script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.print.min.js"></script>
+
+<script>
+    $(document).ready(function() {
+        $('#programmationsTable').DataTable({
+            language: {
+                url: 'https://cdn.datatables.net/plug-ins/1.13.6/i18n/fr-FR.json'
+            },
+            dom: 'Bfrtip',
+            buttons: [
+                {
+                    extend: 'excel',
+                    text: '<i class="fas fa-file-excel me-1"></i> Excel',
+                    className: 'btn btn-success btn-sm',
+                    exportOptions: {
+                        columns: [0, 1, 2]
+                    }
+                },
+                {
+                    extend: 'pdf',
+                    text: '<i class="fas fa-file-pdf me-1"></i> PDF',
+                    className: 'btn btn-danger btn-sm',
+                    exportOptions: {
+                        columns: [0, 1, 2]
+                    },
+                    customize: function(doc) {
+                        // Personnalisation avancée du PDF
+                        doc.defaultStyle.fontSize = 10;
+                        doc.styles.tableHeader.fontSize = 11;
+                        doc.styles.title.fontSize = 16;
+                        
+                        // Ajouter un titre au document
+                        doc.content.splice(0, 0, {
+                            text: 'Programmations pour ' + '{{ classe.nom }}',
+                            style: 'title'
+                        });
+                        
+                        // Ajouter une date de génération
+                        var now = new Date();
+                        var dateStr = now.toLocaleDateString('fr-FR', {
+                            weekday: 'long',
+                            year: 'numeric',
+                            month: 'long',
+                            day: 'numeric'
+                        });
+                        
+                        doc.content.splice(1, 0, {
+                            text: 'Généré le: ' + dateStr,
+                            style: 'subheader'
+                        });
+                        
+                        // Personnaliser l'en-tête du tableau
+                        doc.content[3].table.headerRows = 1;
+                        doc.content[3].table.widths = ['*', '*', '*'];
+                        
+                        // Définir les styles personnalisés
+                        doc.styles = {
+                            title: {
+                                alignment: 'center',
+                                margin: [0, 0, 0, 15]
+                            },
+                            subheader: {
+                                alignment: 'center',
+                                margin: [0, 0, 0, 10],
+                                fontSize: 9,
+                                color: '#666666'
+                            },
+                            tableHeader: {
+                                bold: true,
+                                fontSize: 11,
+                                color: 'white',
+                                fillColor: '#343a40',
+                                alignment: 'left'
+                            }
+                        };
+                        
+                        // Ajouter un pied de page avec numéro de page
+                        doc.footer = function(currentPage, pageCount) {
+                            return {
+                                text: 'Page ' + currentPage.toString() + ' sur ' + pageCount,
+                                alignment: 'center',
+                                fontSize: 8,
+                                margin: [0, 10, 0, 0]
+                            };
+                        };
+                        
+                        // Ajouter des métadonnées
+                        doc.info = {
+                            title: 'Programmations pour ' + '{{ classe.nom }}',
+                            author: 'Gestion Universitaire',
+                            subject: 'Export PDF des programmations'
+                        };
+                    }
+                }
+            ],
+            pageLength: 10,
+            lengthMenu: [[10, 25, 50, -1], [10, 25, 50, "Tous"]],
+            columnDefs: [
+                { orderable: false, targets: 3 }
+            ]
+        });
+
+        // Activation des tooltips
+        $('[data-bs-toggle="tooltip"]').tooltip();
+    });
+</script>
+{% endblock %}

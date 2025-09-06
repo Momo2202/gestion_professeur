@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<h2>Calendrier des événements</h2>
+
+<!-- Boutons d'action -->
+<div style="margin-bottom:20px;">
+    <a href="{% url 'ajouter_evenement' %}" class="btn btn-success">Ajouter un événement</a>
+    <a href="{% url 'agenda_liste' %}" class="btn btn-primary">Liste des événements</a>
+</div>
+
+<!-- Conteneur du calendrier -->
+<div id="calendar"></div>
+
+<!-- FullCalendar JS -->
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/locales/fr.js"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    if(typeof FullCalendar === 'undefined') {
+        console.error('FullCalendar n’est pas chargé !');
+        return;
+    }
+
+    var calendarEl = document.getElementById('calendar');
+
+    var calendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: 'dayGridMonth',
+        locale: 'fr',
+        headerToolbar: {
+            left: 'prev,next today',
+            center: 'title',
+            right: 'dayGridMonth,timeGridWeek,timeGridDay'
+        },
+        navLinks: true,
+        editable: false,
+        dayMaxEvents: true,
+        events: "{% url 'evenements_json' %}",
+        eventDidMount: function(info) {
+            if(info.event.extendedProps.description) {
+                info.el.setAttribute('title', info.event.extendedProps.description);
+            }
+        },
+        eventClick: function(info) {
+            alert("Événement: " + info.event.title + "\nType: " + info.event.extendedProps.type + "\nLieu: " + info.event.extendedProps.lieu);
+        },
+        dateClick: function(info) {
+            // double click simulation
+            let lastClick = calendarEl.dataset.lastClick;
+            let now = new Date().getTime();
+            if(lastClick && (now - lastClick) < 400) {
+                // double click détecté, ouvrir page ajout avec date pré-remplie
+                let dateStr = info.dateStr + "T09:00"; // heure par défaut 09:00
+                window.location.href = "{% url 'ajouter_evenement' %}?date=" + encodeURIComponent(dateStr);
+            }
+            calendarEl.dataset.lastClick = now;
+        }
+    });
+
+    calendar.render();
+});
+</script>
+
+<style>
+#calendar {
+    max-width: 900px;
+    margin: 40px auto;
+}
+</style>
+{% endblock %}

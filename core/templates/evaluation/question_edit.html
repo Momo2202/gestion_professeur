@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white py-3">
+                    <h4 class="mb-0">
+                        <i class="fas fa-edit me-2"></i>Modifier la question
+                    </h4>
+                </div>
+                <div class="card-body p-4">
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Texte de la question <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control form-control-lg" name="texte" value="{{ question.texte }}" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Type de question <span class="text-danger">*</span></label>
+                            <select class="form-select form-select-lg" name="type_question" required>
+                                <option value="QCM" {% if question.type_question == "QCM" %}selected{% endif %}>QCM</option>
+                                <option value="TEXTE" {% if question.type_question == "TEXTE" %}selected{% endif %}>Texte à rédiger</option>
+                            </select>
+                        </div>
+                        
+                        <div id="choices-container" {% if question.type_question == "TEXTE" %}style="display: none;"{% endif %}>
+                            <h5>Options de réponse</h5>
+                            
+                            {% for choice in choices %}
+                            <div class="choice-group mb-2">
+                                <div class="input-group">
+                                    <input type="text" class="form-control" name="choice_{{ forloop.counter0 }}" value="{{ choice.texte }}" placeholder="Option de réponse">
+                                    <div class="input-group-text">
+                                        <input type="checkbox" name="correct_{{ forloop.counter0 }}" class="form-check-input" {% if choice.correct %}checked{% endif %}>
+                                        <label class="form-check-label ms-2">Correct</label>
+                                    </div>
+                                    <button type="button" class="btn btn-danger remove-choice">×</button>
+                                </div>
+                            </div>
+                            {% endfor %}
+                            
+                            <div id="new-choices"></div>
+                            
+                            <button type="button" class="btn btn-secondary btn-sm" id="add-choice">
+                                <i class="fas fa-plus me-1"></i> Ajouter une option
+                            </button>
+                        </div>
+                        
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                            <a href="{% url 'question_list' evaluation.id %}" class="btn btn-secondary me-md-2 px-4">
+                                <i class="fas fa-times me-1"></i> Annuler
+                            </a>
+                            <button type="submit" class="btn btn-primary px-4">
+                                <i class="fas fa-save me-1"></i> Enregistrer
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Solution: Utiliser un attribut data pour passer la valeur de Django à JavaScript -->
+<div id="choice-count" data-count="{{ choices|length }}" style="display: none;"></div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Récupérer la valeur depuis l'attribut data
+    let choiceCount = parseInt(document.getElementById('choice-count').getAttribute('data-count')) || 0;
+    
+    // Afficher/masquer les options selon le type de question
+    const typeSelect = document.querySelector('select[name="type_question"]');
+    const choicesContainer = document.getElementById('choices-container');
+
+    typeSelect.addEventListener('change', function() {
+        choicesContainer.style.display = (this.value === 'TEXTE') ? 'none' : 'block';
+    });
+
+    // Ajouter une option
+    document.getElementById('add-choice').addEventListener('click', function() {
+        const newChoicesContainer = document.getElementById('new-choices');
+        
+        const choiceGroup = document.createElement('div');
+        choiceGroup.className = 'choice-group mb-2';
+        choiceGroup.innerHTML = `
+            <div class="input-group">
+                <input type="text" class="form-control" name="choice_${choiceCount}" placeholder="Option de réponse">
+                <div class="input-group-text">
+                    <input type="checkbox" name="correct_${choiceCount}" class="form-check-input">
+                    <label class="form-check-label ms-2">Correct</label>
+                </div>
+                <button type="button" class="btn btn-danger remove-choice">×</button>
+            </div>
+        `;
+        
+        choiceGroup.querySelector('.remove-choice').addEventListener('click', function() {
+            this.closest('.choice-group').remove();
+        });
+        
+        newChoicesContainer.appendChild(choiceGroup);
+        choiceCount++;
+    });
+
+    // Supprimer une option existante
+    document.querySelectorAll('.remove-choice').forEach(button => {
+        button.addEventListener('click', function() {
+            this.closest('.choice-group').remove();
+        });
+    });
+});
+</script>
+
+{% endblock %}

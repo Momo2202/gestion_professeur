@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2><i class="fas fa-plus me-2"></i>Ajouter des sujets - {{ projet.titre }}</h2>
+                <a href="{% url 'gerer_sujets' projet.id %}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left me-1"></i> Retour aux sujets
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow">
+        <div class="card-header bg-light py-3">
+            <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Informations du projet</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <p><strong>Type:</strong> {{ projet.get_type_projet_display }}</p>
+                    <p><strong>Classe:</strong> {{ projet.cours.classe.nom }}</p>
+                </div>
+                <div class="col-md-6">
+                    <p><strong>Nombre d'étudiants:</strong> {{ etudiants.count }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow mt-4">
+        <div class="card-header bg-primary text-white py-3">
+            <h5 class="mb-0"><i class="fas fa-cogs me-2"></i>Mode d'ajout des sujets</h5>
+        </div>
+        <div class="card-body">
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                
+                <div class="mb-4">
+                    <label class="fw-bold">Sélectionnez le mode d'ajout:</label>
+                    <div class="d-flex gap-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="mode" id="mode_manuel" value="manuel" checked>
+                            <label class="form-check-label fw-normal" for="mode_manuel">
+                                Ajout manuel des sujets
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="mode" id="mode_auto" value="auto">
+                            <label class="form-check-label fw-normal" for="mode_auto">
+                                Attribution automatique aux étudiants
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mode manuel -->
+                <div id="mode-manuel">
+                    <h5 class="mb-3">Ajouter des sujets manuellement</h5>
+                    <div id="sujets-container">
+                        <div class="sujet-item card mb-3">
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold">Titre du sujet *</label>
+                                    <input type="text" class="form-control" name="titre[]" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold">Description</label>
+                                    <textarea class="form-control" name="description[]" rows="3"></textarea>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold">Fichier du sujet (optionnel)</label>
+                                    <input type="file" class="form-control" name="fichier_sujet[]">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button type="button" id="ajouter-sujet" class="btn btn-info mb-4">
+                        <i class="fas fa-plus me-1"></i> Ajouter un autre sujet
+                    </button>
+                </div>
+
+                <!-- Mode automatique -->
+                <div id="mode-auto" class="d-none">
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>Attention:</strong> Cette action créera automatiquement un sujet pour chaque étudiant de la classe.
+                        Le titre sera "<strong>{{ projet.titre }} - [Nom de l'étudiant]</strong>" et la description sera celle du projet général.
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-save me-1"></i> Enregistrer les sujets
+                    </button>
+                    <a href="{% url 'gerer_sujets' projet.id %}" class="btn btn-secondary">
+                        <i class="fas fa-tasks me-1"></i> Voir les sujets existants
+                    </a>
+                    <a href="{% url 'liste_projets' projet.cours.id %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-1"></i> Retour aux projets
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Gestion de l'affichage des modes
+    const modeManuel = document.getElementById('mode-manuel');
+    const modeAuto = document.getElementById('mode-auto');
+    const radioButtons = document.querySelectorAll('input[name="mode"]');
+    
+    radioButtons.forEach(radio => {
+        radio.addEventListener('change', function() {
+            if (this.value === 'manuel') {
+                modeManuel.classList.remove('d-none');
+                modeAuto.classList.add('d-none');
+            } else {
+                modeManuel.classList.add('d-none');
+                modeAuto.classList.remove('d-none');
+            }
+        });
+    });
+    
+    // Ajout dynamique de champs de sujet
+    document.getElementById('ajouter-sujet').addEventListener('click', function() {
+        const container = document.getElementById('sujets-container');
+        const newSujet = document.querySelector('.sujet-item').cloneNode(true);
+        
+        // Vider les valeurs des champs
+        newSujet.querySelectorAll('input, textarea').forEach(field => {
+            field.value = '';
+        });
+        
+        container.appendChild(newSujet);
+    });
+});
+</script>
+{% endblock %}

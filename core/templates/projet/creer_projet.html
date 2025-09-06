@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2><i class="fas fa-plus-circle me-2"></i>Créer un projet - {{ cours.cours.titre }}</h2>
+                <a href="{% url 'liste_projets' cours.id %}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left me-1"></i> Annuler
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow">
+        <div class="card-header bg-primary text-white py-3">
+            <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Nouveau projet</h5>
+        </div>
+        <div class="card-body">
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">Titre du projet *</label>
+                        <input type="text" class="form-control" name="titre" required>
+                    </div>
+                    
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">Type de projet *</label>
+                        <select name="type_projet" class="form-control" required id="type-projet">
+                            <option value="INDIVIDUEL">👤 Individuel - Sujets différents</option>
+                            <option value="INDIVIDUEL_COMMUN">👤 Individuel - Même sujet</option>
+                            <option value="GROUPE">👥 Groupe - Sujet commun</option>
+                            <option value="GROUPE_DIFFERENT">👥 Groupe - Sujets différents</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Description *</label>
+                    <textarea name="description" rows="4" class="form-control" required></textarea>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">Date limite *</label>
+                        <input type="datetime-local" name="date_limite" class="form-control" required>
+                    </div>
+                    
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">Nombre maximum de membres (pour groupe)</label>
+                        <input type="number" name="max_membres" value="4" min="1" max="10" 
+                               class="form-control" id="max-membres">
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Fichier du sujet général (optionnel)</label>
+                    <input type="file" name="fichier_sujet" accept=".pdf,.doc,.docx,.txt" class="form-control">
+                    <div class="form-text">Ce fichier servira de base pour les sujets individuels si nécessaire</div>
+                </div>
+                
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-save me-1"></i> Créer le projet
+                    </button>
+                    <a href="{% url 'liste_projets' cours.id %}" class="btn btn-secondary">
+                        <i class="fas fa-times me-1"></i> Annuler
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const typeProjetSelect = document.getElementById('type-projet');
+    const maxMembresInput = document.getElementById('max-membres');
+    
+    function toggleMaxMembres() {
+        if (typeProjetSelect.value.startsWith('GROUPE')) {
+            maxMembresInput.disabled = false;
+            maxMembresInput.style.display = 'block';
+        } else {
+            maxMembresInput.disabled = true;
+            maxMembresInput.style.display = 'none';
+        }
+    }
+    
+    typeProjetSelect.addEventListener('change', toggleMaxMembres);
+    toggleMaxMembres(); // Initial call
+});
+</script>
+{% endblock %}

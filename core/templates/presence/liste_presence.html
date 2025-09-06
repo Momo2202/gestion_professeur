@@ -1,0 +1,441 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2><i class="fas fa-user-check me-2"></i>Liste de Présence Détail</h2>
+                <a href="{% url 'programmations_par_classe' programmation.classe.id %}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left me-1"></i> Retour aux programmations
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cartes de statistiques -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white shadow">
+                <div class="card-body text-center">
+                    <h5 class="card-title">{{ statistiques.total }}</h5>
+                    <p class="card-text">Total étudiants</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white shadow">
+                <div class="card-body text-center">
+                    <h5 class="card-title">{{ statistiques.presents }}</h5>
+                    <p class="card-text">Présents ({{ statistiques.taux_presence|floatformat:1 }}%)</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-danger text-white shadow">
+                <div class="card-body text-center">
+                    <h5 class="card-title">{{ statistiques.absents }}</h5>
+                    <p class="card-text">Absents</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-secondary text-white shadow">
+                <div class="card-body text-center">
+                    <h5 class="card-title">{{ statistiques.non_enregistres }}</h5>
+                    <p class="card-text">Non enregistrés</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow">
+        <div class="card-header bg-light py-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h5 class="mb-0">
+                        <i class="fas fa-info-circle me-2"></i>
+                        {{ programmation.cours.titre }}
+                    </h5>
+                    <p class="mb-0 text-muted">
+                        Classe: {{ programmation.classe.nom }} | 
+                        Date: {{ programmation.date_debut|date:"d/m/Y" }} | 
+                        Horaires: {{ programmation.horaires }}
+                    </p>
+                </div>
+                <div>
+                    {% if dates_seance %}
+                    <div class="dropdown">
+                        <button class="btn btn-outline-primary dropdown-toggle" type="button" 
+                                data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-calendar me-1"></i>
+                            {% if date_selected == 'all' %}
+                                Toutes les dates
+                            {% elif date_selected %}
+                                {{ date_selected|date:"d/m/Y" }}
+                            {% else %}
+                                Sélectionner une date
+                            {% endif %}
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li>
+                                <a class="dropdown-item {% if date_selected == 'all' %}active{% endif %}" 
+                                   href="?date=all">
+                                    <i class="fas fa-list me-1"></i> Toutes les dates
+                                </a>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            {% for date in dates_seance %}
+                            <li>
+                                <a class="dropdown-item {% if date_selected == date %}active{% endif %}" 
+                                   href="?date={{ date|date:'Y-m-d' }}">
+                                    <i class="fas fa-calendar-day me-1"></i> {{ date|date:"d/m/Y" }}
+                                </a>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="card-body">
+            {% if date_selected %}
+                {% if date_selected == 'all' %}
+                <div class="alert alert-info">
+                    <i class="fas fa-list me-1"></i>
+                    <strong>Vue détaillée</strong> - Affichage des présences pour toutes les dates
+                </div>
+                
+                <!-- Affichage de tous les tableaux par date -->
+                {% for date in dates_seance %}
+                <div class="card mb-4">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0">
+                            <i class="fas fa-calendar-day me-2"></i>
+                            Séance du {{ date|date:"d/m/Y" }}
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped table-hover presence-table">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Matricule</th>
+                                        <th>Nom</th>
+                                        <th>Prénom</th>
+                                        <th>Statut</th>
+                                        <th>Heure Enreg.</th>
+                                        <th class="text-center">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for etudiant in etudiants %}
+                                    {% with presence=presences_par_date|get_item:date|get_item:etudiant.id %}
+                                    <tr>
+                                        <td>{{ forloop.counter }}</td>
+                                        <td>
+                                            <span class="fw-bold">{{ etudiant.matricule }}</span>
+                                        </td>
+                                        <td>{{ etudiant.nom }}</td>
+                                        <td>{{ etudiant.prenom }}</td>
+                                        <td>
+                                            {% if presence %}
+                                                {% if presence.present %}
+                                                    <span class="badge bg-success">Présent</span>
+                                                {% else %}
+                                                    <span class="badge bg-danger">Absent</span>
+                                                {% endif %}
+                                            {% else %}
+                                                <span class="badge bg-secondary">Non enregistré</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if presence %}
+                                                {{ presence.date_creation|date:"H:i" }}
+                                            {% else %}
+                                                <span class="text-muted">-</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-center">
+                                            {% if presence %}
+                                            <button type="button" class="btn btn-sm btn-outline-primary" 
+                                                    data-bs-toggle="modal" data-bs-target="#modifierPresenceModal" 
+                                                    data-presence-id="{{ presence.id }}"
+                                                    data-etudiant-nom="{{ etudiant.nom }} {{ etudiant.prenom }}"
+                                                    data-statut-actuel="{% if presence.present %}present{% else %}absent{% endif %}">
+                                                <i class="fas fa-edit"></i> Modifier
+                                            </button>
+                                            {% else %}
+                                            <span class="text-muted">-</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endwith %}
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+                
+                {% else %}
+                <div class="alert alert-info">
+                    <i class="fas fa-calendar-day me-1"></i>
+                    Détail des présences pour le <strong>{{ date_selected|date:"d/m/Y" }}</strong>
+                </div>
+                
+                <!-- Vue pour une date spécifique -->
+                <div class="table-responsive">
+                    <table id="presenceTable" class="table table-striped table-hover">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>#</th>
+                                <th>Matricule</th>
+                                <th>Nom</th>
+                                <th>Prénom</th>
+                                <th>Statut</th>
+                                <th>Heure Enreg.</th>
+                                <th class="text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for etudiant in etudiants %}
+                            <tr>
+                                <td>{{ forloop.counter }}</td>
+                                <td>
+                                    <span class="fw-bold">{{ etudiant.matricule }}</span>
+                                </td>
+                                <td>{{ etudiant.nom }}</td>
+                                <td>{{ etudiant.prenom }}</td>
+                                <td>
+                                    {% if etudiant.id in presence_dict %}
+                                        {% if presence_dict|get_item:etudiant.id|get_item:'present' %}
+                                            <span class="badge bg-success">Présent</span>
+                                        {% else %}
+                                            <span class="badge bg-danger">Absent</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="badge bg-secondary">Non enregistré</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if etudiant.id in presence_dict %}
+                                        {{ presence_dict|get_item:etudiant.id|get_item:'date_creation'|date:"H:i" }}
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    {% if etudiant.id in presence_dict %}
+                                    <button type="button" class="btn btn-sm btn-outline-primary" 
+                                            data-bs-toggle="modal" data-bs-target="#modifierPresenceModal" 
+                                            data-presence-id="{{ presence_dict|get_item:etudiant.id|get_item:'id' }}"
+                                            data-etudiant-nom="{{ etudiant.nom }} {{ etudiant.prenom }}"
+                                            data-statut-actuel="{% if presence_dict|get_item:etudiant.id|get_item:'present' %}present{% else %}absent{% endif %}">
+                                        <i class="fas fa-edit"></i> Modifier
+                                    </button>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% endif %}
+            {% else %}
+            <div class="alert alert-warning">
+                <i class="fas fa-exclamation-triangle me-1"></i>
+                Aucune date sélectionnée. Veuillez choisir une date pour voir les présences.
+            </div>
+            {% endif %}
+
+            <!-- Boutons d'export -->
+            {% if etudiants %}
+            <div class="mt-4 text-center">
+                <div class="btn-group" role="group">
+                    <button type="button" class="btn btn-success" onclick="exportToExcel()">
+                        <i class="fas fa-file-excel me-1"></i> Exporter Excel
+                    </button>
+                    <button type="button" class="btn btn-danger" onclick="exportToPDF()">
+                        <i class="fas fa-file-pdf me-1"></i> Exporter PDF
+                    </button>
+                    <button type="button" class="btn btn-info" onclick="window.print()">
+                        <i class="fas fa-print me-1"></i> Imprimer
+                    </button>
+                </div>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-users fa-3x text-muted mb-3"></i>
+                <h5 class="text-muted">Aucun étudiant dans cette classe</h5>
+                <p class="text-muted">La classe sélectionnée ne contient aucun étudiant.</p>
+            </div>
+            {% endif %}
+        </div>
+        <div class="card-footer bg-light">
+            <div class="d-flex justify-content-between align-items-center">
+                <small class="text-muted">
+                    Généré le {% now "d/m/Y à H:i" %}
+                </small>
+                <small class="text-muted">
+                    {{ etudiants|length }} étudiant(s) au total
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal pour modifier la présence -->
+<div class="modal fade" id="modifierPresenceModal" tabindex="-1" aria-labelledby="modifierPresenceModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="modifierPresenceModalLabel">Modifier le statut de présence</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="modifierPresenceForm" method="post" action="{% url 'modifier_presence' %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <input type="hidden" name="presence_id" id="presenceId">
+                    <p>Étudiant: <strong id="etudiantNom"></strong></p>
+                    
+                    <div class="form-group">
+                        <label class="fw-bold">Statut:</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="statut" id="statutPresent" value="present">
+                            <label class="form-check-label text-success fw-bold" for="statutPresent">
+                                Présent
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="statut" id="statutAbsent" value="absent">
+                            <label class="form-check-label text-danger fw-bold" for="statutAbsent">
+                                Absent
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-primary">Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- DataTables Configuration -->
+<link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+<link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/buttons/2.4.1/css/buttons.bootstrap5.min.css">
+
+<script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+<script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+<script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/buttons/2.4.1/js/dataTables.buttons.min.js"></script>
+<script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.bootstrap5.min.js"></script>
+<script src="{% static 'js/presence.js' %}"></script>
+<script>
+    $(document).ready(function() {
+        // Configuration de DataTable pour le tableau principal (si présent)
+        // Configuration de DataTable pour le tableau principal (si présent)
+{% if date_selected and date_selected != 'all' %}
+$('#presenceTable').DataTable({
+    language: {
+        url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/fr-FR.json'
+    },
+    pageLength: 25,
+    lengthMenu: [[10, 25, 50, -1], [10, 25, 50, "Tous"]],
+    columnDefs: [
+        { orderable: false, targets: [6] }
+    ],
+    order: [[1, 'asc']]
+});
+{% endif %}
+
+// Configuration des DataTables pour chaque tableau de date (mode "all")
+{% if date_selected == 'all' %}
+$('.presence-table').each(function() {
+    $(this).DataTable({
+        language: {
+            url: 'https://cdn.datatables.net/plug-ins/1.13.6/i18n/fr-FR.json'
+        },
+        pageLength: 10,
+        lengthMenu: [[5, 10, 25, -1], [5, 10, 25, "Tous"]],
+        columnDefs: [
+            { orderable: false, targets: [6] }
+        ],
+        order: [[1, 'asc']],
+        dom: 'rtip' // Interface minimale pour les tableaux multiples
+    });
+});
+{% endif %}
+
+        // Script pour le modal de modification de présence
+        var modifierPresenceModal = document.getElementById('modifierPresenceModal');
+        if (modifierPresenceModal) {
+            modifierPresenceModal.addEventListener('show.bs.modal', function (event) {
+                var button = event.relatedTarget;
+                var presenceId = button.getAttribute('data-presence-id');
+                var etudiantNom = button.getAttribute('data-etudiant-nom');
+                var statutActuel = button.getAttribute('data-statut-actuel');
+                
+                var modalBodyInput = modifierPresenceModal.querySelector('#presenceId');
+                var etudiantNomElement = modifierPresenceModal.querySelector('#etudiantNom');
+                var statutPresent = modifierPresenceModal.querySelector('#statutPresent');
+                var statutAbsent = modifierPresenceModal.querySelector('#statutAbsent');
+                
+                modalBodyInput.value = presenceId;
+                etudiantNomElement.textContent = etudiantNom;
+                
+                // Cocher le radio button correspondant au statut actuel
+                if (statutActuel === 'present') {
+                    statutPresent.checked = true;
+                } else {
+                    statutAbsent.checked = true;
+                }
+            });
+        }
+
+        // Soumission du formulaire de modification
+        $('#modifierPresenceForm').submit(function(e) {
+            e.preventDefault();
+            
+            $.ajax({
+                type: 'POST',
+                url: $(this).attr('action'),
+                data: $(this).serialize(),
+                success: function(response) {
+                    if (response.success) {
+                        $('#modifierPresenceModal').modal('hide');
+                        location.reload(); // Recharger la page pour voir les changements
+                    } else {
+                        alert('Erreur: ' + response.message);
+                    }
+                },
+                error: function() {
+                    alert('Erreur lors de la modification.');
+                }
+            });
+        });
+
+        // Activation des tooltips
+        $('[data-bs-toggle="tooltip"]').tooltip();
+    });
+
+    function exportToExcel() {
+        // Implémentation de l'export Excel
+        alert('Export Excel - Fonctionnalité à implémenter');
+    }
+
+    function exportToPDF() {
+        // Implémentation de l'export PDF
+        alert('Export PDF - Fonctionnalité à implémenter');
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-10">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white py-3">
+                    <h5 class="mb-0">{{ message.sujet }}</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="mb-4">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <strong>De:</strong> {{ message.expediteur.get_full_name|default:message.expediteur.username }}
+                            </div>
+                            <div class="col-md-6">
+                                <strong>À:</strong> {{ message.destinataire.get_full_name|default:message.destinataire.username }}
+                            </div>
+                        </div>
+                        <div class="row mt-2">
+                            <div class="col-md-6">
+                                <strong>Date:</strong> {{ message.date_envoi|date:"d/m/Y H:i" }}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="border p-3 bg-light mb-4">
+                        {{ message.contenu|linebreaks }}
+                    </div>
+                    
+                    {% if pieces_jointes %}
+                    <div class="mb-4">
+                        <h6>Pièces jointes:</h6>
+                        <div class="list-group">
+                            {% for piece in pieces_jointes %}
+                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <i class="fas 
+                                        {% if piece.est_image %}fa-image
+                                        {% elif piece.est_document %}fa-file-alt
+                                        {% else %}fa-file{% endif %} 
+                                        me-2"></i>
+                                    {{ piece.nom }}
+                                </div>
+                                <a href="{% url 'telecharger_piece_jointe' piece.id %}" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-download"></i> Télécharger
+                                </a>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="card-footer bg-light">
+                    <a href="{% url 'repondre_message' message.id %}" class="btn btn-success">
+                        <i class="fas fa-reply me-1"></i> Répondre
+                    </a>
+                    {% if message.destinataire == request.user %}
+                    <a href="{% url 'supprimer_message' message.id %}" class="btn btn-danger">
+                        <i class="fas fa-trash me-1"></i> Supprimer
+                    </a>
+                    {% endif %}
+                    <a href="{% url 'boite_reception' %}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left me-1"></i> Retour
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2><i class="fas fa-info-circle me-2"></i>Détails de l'Année Académique</h2>
+                <a href="{% url 'annee_list' %}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left me-1"></i> Retour à la liste
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6">
+            <div class="card shadow">
+                <div class="card-header bg-info text-white py-3">
+                    <h4 class="mb-0">
+                        <i class="fas fa-calendar-alt me-2"></i>{{ annee.libelle }}
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5 class="text-primary"><i class="fas fa-signature me-2"></i>Libellé</h5>
+                            <p class="fs-5">{{ annee.libelle }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h5 class="text-primary"><i class="fas fa-map-marker-alt me-2"></i>Statut</h5>
+                            <p>
+                                {% if annee.active %}
+                                <span class="badge bg-success fs-6">Active</span>
+                                {% else %}
+                                <span class="badge bg-secondary fs-6">Inactive</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="row mt-4">
+                        <div class="col-md-6">
+                            <h5 class="text-primary"><i class="fas fa-calendar-day me-2"></i>Date de début</h5>
+                            <p class="fs-6">{{ annee.date_debut|date:"d/m/Y" }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h5 class="text-primary"><i class="fas fa-building me-2"></i>Annexe</h5>
+                            <p class="fs-6">{{ annee.annexe.nom }}</p>
+                        </div>
+                    </div>
+
+                    <div class="row mt-4">
+                        <div class="col-md-6">
+                            <h5 class="text-primary"><i class="fas fa-university me-2"></i>Université</h5>
+                            <p class="fs-6">{{ annee.annexe.universite.nom }}</p>
+                        </div>
+                    </div>
+
+                    <div class="row mt-4">
+                        <div class="col-md-6">
+                            <h5 class="text-primary"><i class="fas fa-calendar-plus me-2"></i>Date de création</h5>
+                            <p class="fs-6">{{ annee.date_creation|date:"d/m/Y H:i" }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h5 class="text-primary"><i class="fas fa-calendar-check me-2"></i>Dernière modification</h5>
+                            <p class="fs-6">{{ annee.date_modification|date:"d/m/Y H:i" }}</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-light">
+                    <div class="d-flex justify-content-between">
+                        <div class="btn-group">
+                            <a href="{% url 'annee_update' annee.id %}" class="btn btn-warning me-2" 
+                               data-bs-toggle="tooltip" title="Modifier cette année académique">
+                                <i class="fas fa-edit me-1"></i> Modifier
+                            </a>
+                            {% if annee.active %}
+                            <form action="{% url 'annee_delete' annee.id %}" method="post" class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-danger" 
+                                        onclick="return confirm('Êtes-vous sûr de vouloir désactiver cette année académique ?')"
+                                        data-bs-toggle="tooltip" title="Désactiver cette année académique">
+                                    <i class="fas fa-archive me-1"></i> Désactiver
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                        <a href="{% url 'annee_list' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-list me-1"></i> Liste complète
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Activation des tooltips
+    $(document).ready(function(){
+        $('[data-bs-toggle="tooltip"]').tooltip();
+    });
+</script>
+{% endblock %}

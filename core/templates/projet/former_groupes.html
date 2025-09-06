@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2><i class="fas fa-users me-2"></i>Former des groupes - {{ projet.titre }}</h2>
+                <a href="{% url 'gerer_groupes' projet.id %}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left me-1"></i> Voir tous les groupes
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow">
+        <div class="card-header bg-primary text-white py-3">
+            <h5 class="mb-0"><i class="fas fa-plus-circle me-2"></i>Nouveau groupe</h5>
+        </div>
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+                
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Nom du groupe *</label>
+                    <input type="text" class="form-control" name="nom_groupe" required>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Sélectionner les étudiants *</label>
+                    <div style="max-height: 300px; overflow-y: auto; border: 1px solid #ced4da; border-radius: 0.375rem; padding: 1rem;">
+                        {% for etudiant in etudiants %}
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="etudiants" value="{{ etudiant.id }}" 
+                                   id="etudiant_{{ etudiant.id }}">
+                            <label class="form-check-label" for="etudiant_{{ etudiant.id }}">
+                                {{ etudiant.prenom }} {{ etudiant.nom }}
+                            </label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-save me-1"></i> Créer le groupe
+                    </button>
+                    <a href="{% url 'gerer_groupes' projet.id %}" class="btn btn-secondary">
+                        <i class="fas fa-times me-1"></i> Annuler
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

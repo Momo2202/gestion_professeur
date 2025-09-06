@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Soumettre Projet - {{ projet.titre }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white py-3">
+                    <h4 class="mb-0">
+                        <i class="fas fa-upload me-2"></i>
+                        Soumettre votre projet
+                    </h4>
+                </div>
+                <div class="card-body p-4">
+                    {% if messages %}
+                    {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                    {% endfor %}
+                    {% endif %}
+
+                    <div class="alert alert-info">
+                        <h6 class="alert-heading">Détails du projet</h6>
+                        <hr>
+                        <p class="mb-1"><strong>Projet:</strong> {{ projet.titre }}</p>
+                        <p class="mb-1"><strong>Type:</strong> {{ projet.get_type_projet_display }}</p>
+                        <p class="mb-1"><strong>Date limite:</strong> {{ projet.date_limite|date:"d/m/Y H:i" }}</p>
+                        
+                        {% if groupe %}
+                        <p class="mb-1"><strong>Groupe:</strong> {{ groupe.nom }}</p>
+                        <p class="mb-1"><strong>Membres:</strong>
+                            {% for membre in groupe.etudiants.all %}
+                            {{ membre.prenom }} {{ membre.nom }}{% if not forloop.last %}, {% endif %}
+                            {% endfor %}
+                        </p>
+                        {% endif %}
+                        
+                        {% if sujet %}
+                        <p class="mb-0"><strong>Sujet assigné:</strong> {{ sujet.titre }}</p>
+                        {% if sujet.description %}
+                        <p class="mb-0 mt-2"><small>{{ sujet.description }}</small></p>
+                        {% endif %}
+                        {% endif %}
+                    </div>
+
+                    {% if now > projet.date_limite %}
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        La date limite de soumission est dépassée. Vous ne pouvez plus soumettre ce projet.
+                    </div>
+                    {% else %}
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label for="fichier_projet" class="form-label fw-bold">Fichier du projet <span class="text-danger">*</span></label>
+                            <input type="file" class="form-control form-control-lg" id="fichier_projet" name="fichier_projet" required
+                                   accept=".pdf,.doc,.docx,.zip,.rar,.7z">
+                            <div class="form-text">Formats acceptés: PDF, Word, Archive (ZIP, RAR, 7Z) - Max 20MB</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="commentaires" class="form-label fw-bold">Commentaires (optionnel)</label>
+                            <textarea class="form-control" id="commentaires" name="commentaires" rows="3" 
+                                      placeholder="Ajoutez des commentaires sur votre projet..."></textarea>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                            <a href="{% url 'liste_projets' projet.cours.id %}" class="btn btn-secondary me-md-2 px-4">
+                                <i class="fas fa-times me-1"></i> Annuler
+                            </a>
+                            <button type="submit" class="btn btn-primary px-4">
+                                <i class="fas fa-upload me-1"></i> Soumettre
+                            </button>
+                        </div>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

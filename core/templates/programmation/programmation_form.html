@@ -1,0 +1,217 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load custom_filters %}
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-10 col-lg-8">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white py-3">
+                    <h4 class="mb-0">
+                        <i class="fas {% if programmation %}fa-edit{% else %}fa-plus-circle{% endif %} me-2"></i>
+                        {% if programmation %}Modifier{% else %}Créer{% endif %} une Programmation
+                    </h4>
+                </div>
+                <div class="card-body p-4">
+                    {% if messages %}
+                    {% for message in messages %}
+                    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
+                        {% if 'Conflit d\'horaire' in message|safe %}
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                        {% endif %}
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                    {% endfor %}
+                    {% endif %}
+
+                    <form method="post" id="programmationForm">
+                        {% csrf_token %}
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="cours" class="form-label fw-bold">Cours <span class="text-danger">*</span></label>
+                                    <select class="form-select form-select-lg" id="cours" name="cours" required>
+                                        <option value="">Sélectionner un cours</option>
+                                        {% for cours in cours_list %}
+                                        <option value="{{ cours.id }}" {% if form_data.cours == cours.id|stringformat:"s" %}selected{% endif %}>
+                                            {{ cours.titre }}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="classe" class="form-label fw-bold">Classe <span class="text-danger">*</span></label>
+                                    {% if prefilled_class %}
+                                    <input type="text" class="form-control form-control-lg" value="{{ prefilled_class.nom }} - {{ prefilled_class.filiere.nom }}" readonly>
+                                    <input type="hidden" name="classe" value="{{ prefilled_class.id }}">
+                                    {% else %}
+                                    <select class="form-select form-select-lg" id="classe" name="classe" required>
+                                        <option value="">Sélectionner une classe</option>
+                                        {% for classe in classes %}
+                                        <option value="{{ classe.id }}" {% if form_data.classe == classe.id|stringformat:"s" %}selected{% endif %}>
+                                            {{ classe.nom }} - {{ classe.filiere.nom }}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="date_debut" class="form-label fw-bold">Date de début <span class="text-danger">*</span></label>
+                                    <input type="date" class="form-control form-control-lg" id="date_debut" name="date_debut" 
+                                           value="{{ form_data.date_debut|default:'' }}" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="volume_horaire" class="form-label fw-bold">Volume horaire total (heures) <span class="text-danger">*</span></label>
+                                    <input type="number" class="form-control form-control-lg" id="volume_horaire" name="volume_horaire" 
+                                           value="{{ form_data.volume_horaire|default:'' }}" min="1" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Créneaux horaires <span class="text-danger">*</span></label>
+                            <div id="creneaux-container">
+                                {% for value, label in jours %}
+                                <div class="creneau-card card mb-3">
+                                    <div class="card-body">
+                                        <div class="form-check form-switch mb-3">
+                                            <input class="form-check-input jour-toggle" type="checkbox" 
+                                                   name="jours_active_{{ value }}" value="{{ value }}" 
+                                                   id="toggle_{{ value }}" data-jour="{{ value }}"
+                                                   {% if form_data|get_item:'jours_active_'|add:value %}checked{% endif %}>
+                                            <label class="form-check-label fw-bold" for="toggle_{{ value }}">{{ label }}</label>
+                                        </div>
+                                        
+                                        <div class="row horaire-fields" style="display: none;">
+                                            <div class="col-md-5">
+                                                <label for="debut_{{ value }}" class="form-label">Heure de début</label>
+                                                <input type="time" class="form-control debut-time" id="debut_{{ value }}" 
+                                                       name="debut_{{ value }}" value="{{ form_data|get_item:'debut_'|add:value }}">
+                                            </div>
+                                            <div class="col-md-5">
+                                                <label for="fin_{{ value }}" class="form-label">Heure de fin</label>
+                                                <input type="time" class="form-control fin-time" id="fin_{{ value }}" 
+                                                       name="fin_{{ value }}" value="{{ form_data|get_item:'fin_'|add:value }}">
+                                            </div>
+                                            <div class="col-md-2 d-flex align-items-end">
+                                                <button type="button" class="btn btn-danger btn-sm remove-creneau" data-jour="{{ value }}" style="display: none;">
+                                                    <i class="fas fa-times"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            <div class="text-muted small mt-2">Sélectionnez au moins un jour et définissez les horaires</div>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                            {% if prefilled_class %}
+                            <a href="{% url 'programmation_class_detail' prefilled_class.id %}" class="btn btn-secondary me-md-2 px-4">
+                                <i class="fas fa-times me-1"></i> Annuler
+                            </a>
+                            {% else %}
+                            <a href="{% url 'programmation_by_class' %}" class="btn btn-secondary me-md-2 px-4">
+                                <i class="fas fa-times me-1"></i> Annuler
+                            </a>
+                            {% endif %}
+                            <button type="submit" class="btn btn-primary px-4">
+                                <i class="fas fa-save me-1"></i> {% if programmation %}Modifier{% else %}Créer{% endif %}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.creneau-card {
+    transition: all 0.3s ease;
+}
+.creneau-card.active {
+    border-color: #0d6efd;
+    background-color: #f8f9fa;
+}
+.horaire-fields {
+    transition: all 0.3s ease;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Fonction pour gérer l'affichage des champs horaires
+    function toggleHoraireFields(toggle) {
+        const jour = toggle.dataset.jour;
+        const horaireFields = document.querySelector(`#toggle_${jour}`).closest('.creneau-card').querySelector('.horaire-fields');
+        const removeBtn = document.querySelector(`#toggle_${jour}`).closest('.creneau-card').querySelector('.remove-creneau');
+        
+        if (toggle.checked) {
+            horaireFields.style.display = 'flex';
+            removeBtn.style.display = 'block';
+            toggle.closest('.creneau-card').classList.add('active');
+            
+            // Rendre les champs obligatoires
+            horaireFields.querySelectorAll('input').forEach(input => {
+                input.required = true;
+            });
+        } else {
+            horaireFields.style.display = 'none';
+            removeBtn.style.display = 'none';
+            toggle.closest('.creneau-card').classList.remove('active');
+            
+            // Enlever l'obligation
+            horaireFields.querySelectorAll('input').forEach(input => {
+                input.required = false;
+            });
+        }
+    }
+    
+    // Initialiser l'état des champs au chargement
+    document.querySelectorAll('.jour-toggle').forEach(toggle => {
+        toggleHoraireFields(toggle);
+        
+        // Ajouter l'écouteur d'événements
+        toggle.addEventListener('change', function() {
+            toggleHoraireFields(this);
+        });
+    });
+    
+    // Bouton pour supprimer un créneau
+    document.querySelectorAll('.remove-creneau').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const jour = this.dataset.jour;
+            const toggle = document.querySelector(`#toggle_${jour}`);
+            toggle.checked = false;
+            toggleHoraireFields(toggle);
+        });
+    });
+    
+    // Validation du formulaire
+    document.getElementById('programmationForm').addEventListener('submit', function(e) {
+        let hasCreneau = false;
+        document.querySelectorAll('.jour-toggle:checked').forEach(() => {
+            hasCreneau = true;
+        });
+        
+        if (!hasCreneau) {
+            e.preventDefault();
+            alert('Veuillez sélectionner au moins un jour avec ses horaires');
+        }
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,126 @@
+<!-- gerer_reclamations.html -->
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2><i class="fas fa-tasks me-2"></i>Gérer les Réclamations</h2>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistiques -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white text-center shadow">
+                <div class="card-body">
+                    <h5>Total</h5>
+                    <h3>{{ stats.total }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white text-center shadow">
+                <div class="card-body">
+                    <h5>En attente</h5>
+                    <h3>{{ stats.en_attente }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white text-center shadow">
+                <div class="card-body">
+                    <h5>Traitées</h5>
+                    <h3>{{ stats.traitees }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-danger text-white text-center shadow">
+                <div class="card-body">
+                    <h5>Rejetées</h5>
+                    <h3>{{ stats.rejetees }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtres -->
+    <div class="card shadow mb-4">
+        <div class="card-header bg-light">
+            <h5 class="mb-0"><i class="fas fa-filter me-2"></i>Filtres</h5>
+        </div>
+        <div class="card-body">
+            <p class="mb-2">Filtrer par statut :</p>
+            <div class="btn-group">
+                <a href="?statut=EN_ATTENTE" class="btn btn-warning">En attente</a>
+                <a href="?statut=TRAITEE" class="btn btn-success">Traitées</a>
+                <a href="?statut=REJETEE" class="btn btn-danger">Rejetées</a>
+                <a href="{% url 'gerer_reclamations' %}" class="btn btn-secondary">Tout voir</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tableau des réclamations -->
+    <div class="card shadow">
+        <div class="card-header bg-light">
+            <h5 class="mb-0"><i class="fas fa-list me-2"></i>Liste des réclamations</h5>
+        </div>
+        <div class="card-body">
+            {% if reclamations %}
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Étudiant</th>
+                            <th>Cours</th>
+                            <th>Note</th>
+                            <th>Message</th>
+                            <th>Date</th>
+                            <th>Statut</th>
+                            <th class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for reclamation in reclamations %}
+                        <tr>
+                            <td>{{ reclamation.etudiant.prenom }} {{ reclamation.etudiant.nom }}</td>
+                            <td>{{ reclamation.note.cours.cours.titre }}</td>
+                            <td>{{ reclamation.note.valeur }}/20 ({{ reclamation.note.type_note }})</td>
+                            <td>{{ reclamation.message|truncatewords:5 }}</td>
+                            <td>{{ reclamation.date_reclamation|date:"d/m/Y" }}</td>
+                            <td>
+                                {% if reclamation.statut == 'EN_ATTENTE' %}
+                                    <span class="badge bg-warning">En attente</span>
+                                {% elif reclamation.statut == 'TRAITEE' %}
+                                    <span class="badge bg-success">Traitée</span>
+                                {% else %}
+                                    <span class="badge bg-danger">Rejetée</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                <div class="btn-group">
+                                    <a href="{% url 'traiter_reclamation' reclamation.id %}" class="btn btn-sm btn-primary">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <a href="{% url 'detail_reclamation' reclamation.id %}" class="btn btn-sm btn-info">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="alert alert-info text-center py-4">
+                <i class="fas fa-info-circle fa-2x mb-3"></i>
+                <h5>Aucune réclamation trouvée</h5>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
